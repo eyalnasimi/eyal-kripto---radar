@@ -13,12 +13,6 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-   - name: בדיקת תקינות
-        run: |
-          echo "בודק קבצים"
-          ls -l scanner.py
-          python --version
-          python -m py_compile scanner.py 
       - name: Download scanner
         uses: actions/checkout@v4
 
@@ -26,6 +20,13 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: בדיקת תקינות
+        run: |
+          echo "בודק קבצים"
+          ls -l scanner.py
+          python --version
+          python -m py_compile scanner.py
 
       - name: Run crypto scanner
         env:
