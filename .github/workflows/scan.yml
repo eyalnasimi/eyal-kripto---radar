@@ -13,6 +13,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+   - name: בדיקת תקינות
+        run: |
+          echo "בודק קבצים"
+          ls -l scanner.py
+          python --version
+          python -m py_compile scanner.py 
       - name: Download scanner
         uses: actions/checkout@v4
 
