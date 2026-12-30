@@ -50,25 +50,27 @@ def api(url):
         try:
             request = urllib.request.Request(
                 url,
-                headers={"User-Agent": "EyalCryptoRadar/4.0"}
+                headers={"User-Agent": "EyalCryptoRadar/4.1"}
             )
             with urllib.request.urlopen(request, timeout=20) as response:
                 return json.loads(response.read().decode("utf-8"))
 
         except urllib.error.HTTPError as error:
+            details = error.read().decode("utf-8", errors="replace")
+            print(f"Binance HTTP error {error.code}: {details}")
+
             if error.code == 429 or error.code >= 500:
                 time.sleep(2 * (attempt + 1))
                 continue
             raise
 
-        except Exception:
+        except Exception as error:
+            print(f"Binance connection error: {error}")
             if attempt == 2:
                 raise
             time.sleep(2)
 
     raise Exception("Binance Futures API unavailable")
-
-
 def send_telegram(message):
     if not TELEGRAM_TOKEN or not CHAT_ID:
         print("Missing Telegram settings")
