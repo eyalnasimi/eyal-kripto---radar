@@ -5,46 +5,58 @@ import math
 import urllib.request
 import urllib.parse
 import urllib.error
+from decimal import Decimal, ROUND_DOWN, ROUND_UP
 
-BINANCE = "https://data-api.binance.vision"
+# ============================================================
+# Eyal Crypto Radar - Binance USD-M Futures (signals only)
+# No API key is used. The scanner does NOT open or close trades.
+# ============================================================
 
-TELEGRAM_TOKEN = "".join(
-    os.getenv("TELEGRAM_TOKEN", "").split()
-)
+BINANCE_FUTURES = "https://fapi.binance.com"
+
+TELEGRAM_TOKEN = "".join(os.getenv("TELEGRAM_TOKEN", "").split())
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
 STATE_FILE = "state.json"
 
+# Account and risk assumptions (USDT)
+ACCOUNT_EQUITY_USDT = 2000.0
+RISK_PERCENT = 1.0
+PLANNED_LEVERAGE = 10.0
+MAX_NOTIONAL_USDT = ACCOUNT_EQUITY_USDT * PLANNED_LEVERAGE
+
+# Market filters
 MIN_QUOTE_VOLUME = 1_000_000
-MIN_VOLUME_RATIO = 1.5
+INTERVAL = "5m"
+KLINE_LIMIT = 80
 ALERT_COOLDOWN = 3600
 
-MAX_RISK_PERCENT = 3.0
-MIN_RISK_PERCENT = 0.25
+# Signal thresholds
+EARLY_MAX_DISTANCE_PERCENT = 0.60
+EARLY_MIN_VOLUME_RATIO = 1.15
+CONFIRMED_MIN_VOLUME_RATIO = 1.50
+MAX_STOP_DISTANCE_PERCENT = 3.0
 
+# Avoid scanning stablecoins and leveraged tokens where identifiable
 STABLECOINS = {
-    "USDT", "USDC", "BUSD", "FDUSD", "TUSD",
-    "USDP", "DAI", "USDE", "USD1", "USDS",
-    "RWUSD", "UST", "USTC", "EUR"
+    "USDT", "USDC", "BUSD", "FDUSD", "TUSD", "USDP",
+    "DAI", "USDE", "USD1", "USDS", "UST", "USTC", "EUR"
 }
-
-LEVERAGED_SUFFIXES = (
-    "UP", "DOWN", "BULL", "BEAR"
-)
+LEVERAGED_SUFFIXES = ("UP", "DOWN", "BULL", "BEAR")
 
 
 def api(url):
     for attempt in range(3):
         try:
-            req = urllib.request.Request(
+            request = urllib.request.Request(
                 url,
-                headers={"User-Agent": "EyalCryptoRadar/3.0"}
+                headers={"User-Agent": "EyalCryptoRadar/4.0"}
             )
-            with urllib.request.urlopen(req, timeout=20) as response:
-                return json.loads(response.read().decode())
+            with urllib.request.urlopen(request, timeout=20) as response:
+                return json.loads(response.read().decode("utf-8"))
 
-        except urllib.error.HTTPError as e:
-            if e.code == 429 or e.code >= 500:
+        except urllib.error.HTTPError as error:
+            if error.code == 429 or error.code >= 500:
                 time.sleep(2 * (attempt + 1))
                 continue
             raise
@@ -54,7 +66,7 @@ def api(url):
                 raise
             time.sleep(2)
 
-    raise Exception("Binance API unavailable")
+    raise Exception("Binance Futures API unavailable")
 
 
 def send_telegram(message):
@@ -62,312 +74,442 @@ def send_telegram(message):
         print("Missing Telegram settings")
         return False
 
-    url = (
-        f"https://api.telegram.org/"
-        f"bot{TELEGRAM_TOKEN}/sendMessage"
-    )
-
+    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
     data = urllib.parse.urlencode({
         "chat_id": CHAT_ID,
         "text": message
-    }).encode()
+    }).encode("utf-8")
 
-    req = urllib.request.Request(url, data=data)
+    request = urllib.request.Request(url, data=data)
 
     try:
-        with urllib.request.urlopen(req, timeout=20) as response:
-            result = json.loads(response.read().decode())
+        with urllib.request.urlopen(request, timeout=20) as response:
+            result = json.loads(response.read().decode("utf-8"))
 
-            if result.get("ok"):
-                print("Telegram message sent")
-                return True
+        if result.get("ok"):
+            print("Telegram message sent")
+            return True
 
-            print("Telegram rejected message:", result)
-            return False
+        print("Telegram rejected message:", result)
+        return False
 
-    except Exception as e:
-        print("Telegram error:", e)
+    except Exception as error:
+        print("Telegram error:", error)
         return False
 
 
 def load_state():
     try:
-        with open(STATE_FILE, "r") as f:
-            return json.load(f)
+        with open(STATE_FILE, "r", encoding="utf-8") as file:
+            return json.load(file)
     except Exception:
         return {}
 
 
 def save_state(state):
-    with open(STATE_FILE, "w") as f:
-        json.dump(state, f)
+    with open(STATE_FILE, "w", encoding="utf-8") as file:
+        json.dump(state, file)
 
 
 def ema(values, period):
     if len(values) < period:
         return None
 
-    multiplier = 2 / (period + 1)
+    multiplier = 2.0 / (period + 1.0)
     result = sum(values[:period]) / period
 
     for value in values[period:]:
-        result = (
-            (value - result) * multiplier + result
-        )
+        result = (value - result) * multiplier + result
 
     return result
 
 
 def rsi(values, period=14):
+    if len(values) < period + 1:
+        return None
+
     changes = [
-        values[i] - values[i - 1]
-        for i in range(len(values) - period, len(values))
+        values[index] - values[index - 1]
+        for index in range(len(values) - period, len(values))
     ]
 
-    gains = [max(x, 0) for x in changes]
-    losses = [max(-x, 0) for x in changes]
+    gains = [max(change, 0.0) for change in changes]
+    losses = [max(-change, 0.0) for change in changes]
 
-    avg_gain = sum(gains) / period
-    avg_loss = sum(losses) / period
+    average_gain = sum(gains) / period
+    average_loss = sum(losses) / period
 
-    if avg_loss == 0:
-        return 100
+    if average_loss == 0:
+        return 100.0
 
-    rs = avg_gain / avg_loss
-    return 100 - (100 / (1 + rs))
+    relative_strength = average_gain / average_loss
+    return 100.0 - (100.0 / (1.0 + relative_strength))
 
 
 def atr(candles, period=14):
+    if len(candles) < period + 1:
+        return None
+
     ranges = []
+    for index in range(len(candles) - period, len(candles)):
+        high = float(candles[index][2])
+        low = float(candles[index][3])
+        previous_close = float(candles[index - 1][4])
 
-    for i in range(-period, 0):
-        high = float(candles[i][2])
-        low = float(candles[i][3])
-        previous_close = float(candles[i - 1][4])
-
-        tr = max(
+        true_range = max(
             high - low,
             abs(high - previous_close),
             abs(low - previous_close)
         )
+        ranges.append(true_range)
 
-        ranges.append(tr)
-
-    return sum(ranges) / period
+    return sum(ranges) / len(ranges)
 
 
 def bollinger(values, period=20):
     recent = values[-period:]
     middle = sum(recent) / period
-
-    variance = sum(
-        (x - middle) ** 2 for x in recent
-    ) / period
-
+    variance = sum((value - middle) ** 2 for value in recent) / period
     deviation = math.sqrt(variance)
+    return middle, middle + 2 * deviation, middle - 2 * deviation
 
-    return middle + 2 * deviation
+
+def floor_to_step(value, step):
+    if not step or step <= 0:
+        return value
+    value_decimal = Decimal(str(value))
+    step_decimal = Decimal(str(step))
+    return float(
+        (value_decimal / step_decimal).to_integral_value(
+            rounding=ROUND_DOWN
+        ) * step_decimal
+    )
+
+
+def round_price(value, tick_size, direction):
+    if not tick_size or tick_size <= 0:
+        return value
+
+    value_decimal = Decimal(str(value))
+    tick_decimal = Decimal(str(tick_size))
+    rounding = ROUND_DOWN if direction == "down" else ROUND_UP
+
+    return float(
+        (value_decimal / tick_decimal).to_integral_value(
+            rounding=rounding
+        ) * tick_decimal
+    )
 
 
 def price_text(value):
     return f"{value:.8g}"
 
 
-def get_symbols(tickers):
-    exchange = api(
-        BINANCE + "/api/v3/exchangeInfo"
-    )
+def get_futures_symbols(tickers):
+    exchange = api(BINANCE_FUTURES + "/fapi/v1/exchangeInfo")
 
-    allowed = {
-        item["symbol"]: item["baseAsset"]
-        for item in exchange["symbols"]
-        if item["quoteAsset"] == "USDT"
-        and item["status"] == "TRADING"
-        and item.get("isSpotTradingAllowed", True)
-    }
+    rules = {}
+    for item in exchange.get("symbols", []):
+        if (
+            item.get("quoteAsset") != "USDT"
+            or item.get("status") != "TRADING"
+            or item.get("contractType") != "PERPETUAL"
+        ):
+            continue
+
+        base_asset = item.get("baseAsset", "")
+        if base_asset in STABLECOINS or base_asset.endswith(LEVERAGED_SUFFIXES):
+            continue
+
+        lot_step = 0.0
+        min_qty = 0.0
+        tick_size = 0.0
+
+        for rule in item.get("filters", []):
+            if rule.get("filterType") == "LOT_SIZE":
+                lot_step = float(rule.get("stepSize", 0))
+                min_qty = float(rule.get("minQty", 0))
+            elif rule.get("filterType") == "PRICE_FILTER":
+                tick_size = float(rule.get("tickSize", 0))
+
+        rules[item["symbol"]] = {
+            "quantity_precision": int(item.get("quantityPrecision", 3)),
+            "price_precision": int(item.get("pricePrecision", 2)),
+            "step_size": lot_step,
+            "min_qty": min_qty,
+            "tick_size": tick_size
+        }
 
     candidates = []
-
     for ticker in tickers:
-        symbol = ticker["symbol"]
-
-        if symbol not in allowed:
+        symbol = ticker.get("symbol")
+        if symbol not in rules:
             continue
 
-        base_asset = allowed[symbol]
-
-        # סינון מטבעות יציבים
-        if base_asset in STABLECOINS:
-            continue
-
-        # סינון מטבעות ממונפים
-        if base_asset.endswith(LEVERAGED_SUFFIXES):
-            continue
-
-        quote_volume = float(ticker["quoteVolume"])
-
+        quote_volume = float(ticker.get("quoteVolume", 0))
         if quote_volume >= MIN_QUOTE_VOLUME:
+            ticker["_quote_volume"] = quote_volume
             candidates.append(ticker)
 
     candidates.sort(
-        key=lambda x: float(x["quoteVolume"]),
+        key=lambda item: item["_quote_volume"],
         reverse=True
     )
 
-    return candidates
+    return candidates, rules
 
 
-def analyze(symbol, ticker):
-    url = (
-        BINANCE + "/api/v3/klines?"
-        + urllib.parse.urlencode({
-            "symbol": symbol,
-            "interval": "5m",
-            "limit": 80
-        })
-    )
-
-    candles = api(url)
-
-    # נרות סגורים בלבד
-    closed = candles[:-1]
-
-    if len(closed) < 51:
+def build_trade_plan(direction, entry, stop, rules):
+    if entry <= 0 or stop <= 0:
         return None
 
-    closes = [float(c[4]) for c in closed]
-
-    last = closed[-1]
-    close = float(last[4])
-
-    previous = closed[-21:-1]
-
-    resistance = max(
-        float(c[2]) for c in previous
-    )
-
-    average_volume = sum(
-        float(c[5]) for c in previous
-    ) / len(previous)
-
-    current_volume = float(last[5])
-
-    if average_volume <= 0:
+    if direction == "LONG" and stop >= entry:
+        return None
+    if direction == "SHORT" and stop <= entry:
         return None
 
-    volume_ratio = current_volume / average_volume
-
-    ema20 = ema(closes[-50:], 20)
-    ema50 = ema(closes[-50:], 50)
-
-    current_rsi = rsi(closes)
-
-    bb_now = bollinger(closes[-20:])
-    bb_previous = bollinger(closes[-21:-1])
-
-    current_atr = atr(closed)
-
-    current_price = float(ticker["lastPrice"])
-
-    # תנאי פריצה מאושרת
-    if close <= resistance:
+    risk_per_unit = abs(entry - stop)
+    if risk_per_unit <= 0:
         return None
 
-    if volume_ratio < MIN_VOLUME_RATIO:
+    stop_distance_percent = (risk_per_unit / entry) * 100.0
+    if stop_distance_percent > MAX_STOP_DISTANCE_PERCENT:
         return None
 
-    if ema20 is None or ema50 is None:
+    risk_budget = ACCOUNT_EQUITY_USDT * (RISK_PERCENT / 100.0)
+
+    # Quantity is calculated from the planned loss at the stop.
+    quantity_by_risk = risk_budget / risk_per_unit
+
+    # Cap notional exposure at account equity x planned leverage.
+    quantity_by_notional = MAX_NOTIONAL_USDT / entry
+    quantity = min(quantity_by_risk, quantity_by_notional)
+
+    quantity = floor_to_step(quantity, rules.get("step_size", 0))
+    if quantity <= 0 or quantity < rules.get("min_qty", 0):
         return None
 
-    if ema20 <= ema50 or close <= ema20:
-        return None
+    notional = quantity * entry
+    margin_estimate = notional / PLANNED_LEVERAGE
+    actual_risk = quantity * risk_per_unit
 
-    if not 50 <= current_rsi <= 70:
-        return None
-
-    if bb_now <= bb_previous:
-        return None
-
-    # לא לרדוף אחרי מחיר שכבר התרחק
-    if current_price < resistance:
-        return None
-
-    if current_price > close * 1.005:
-        return None
-
-    entry = current_price
-
-    # סטופ מתחת להתנגדות, עם מרחק מינימלי
-    stop_distance = max(
-        0.5 * current_atr,
-        entry * (MIN_RISK_PERCENT / 100)
-    )
-
-    stop = min(
-        resistance - (0.5 * current_atr),
-        entry - stop_distance
-    )
-
-    if stop <= 0 or stop >= entry:
-        return None
-
-    risk = entry - stop
-    risk_percent = (risk / entry) * 100
-
-    if risk_percent < MIN_RISK_PERCENT:
-        return None
-
-    if risk_percent > MAX_RISK_PERCENT:
-        return None
-
-    target1 = entry + (risk * 2)
-    target2 = entry + (risk * 3)
+    if direction == "LONG":
+        target1 = entry + (risk_per_unit * 2)
+        target2 = entry + (risk_per_unit * 3)
+        stop = round_price(stop, rules.get("tick_size", 0), "down")
+        target1 = round_price(target1, rules.get("tick_size", 0), "down")
+        target2 = round_price(target2, rules.get("tick_size", 0), "down")
+    else:
+        target1 = entry - (risk_per_unit * 2)
+        target2 = entry - (risk_per_unit * 3)
+        stop = round_price(stop, rules.get("tick_size", 0), "up")
+        target1 = round_price(target1, rules.get("tick_size", 0), "up")
+        target2 = round_price(target2, rules.get("tick_size", 0), "up")
 
     return {
         "entry": entry,
         "stop": stop,
         "target1": target1,
         "target2": target2,
-        "rsi": current_rsi,
-        "volume_ratio": volume_ratio,
-        "resistance": resistance,
-        "risk_percent": risk_percent
+        "quantity": quantity,
+        "notional": notional,
+        "margin": margin_estimate,
+        "actual_risk": actual_risk,
+        "stop_distance_percent": stop_distance_percent
     }
 
 
+def analyze(symbol, ticker, rules):
+    query = urllib.parse.urlencode({
+        "symbol": symbol,
+        "interval": INTERVAL,
+        "limit": KLINE_LIMIT
+    })
+    candles = api(BINANCE_FUTURES + "/fapi/v1/klines?" + query)
+
+    # Use closed candles only; ignore the currently forming candle.
+    closed = candles[:-1]
+    if len(closed) < 55:
+        return []
+
+    closes = [float(candle[4]) for candle in closed]
+    last = closed[-1]
+    close = float(last[4])
+    high = float(last[2])
+    low = float(last[3])
+
+    previous = closed[-21:-1]
+    resistance = max(float(candle[2]) for candle in previous)
+    support = min(float(candle[3]) for candle in previous)
+
+    average_volume = sum(float(candle[5]) for candle in previous) / len(previous)
+    current_volume = float(last[5])
+    if average_volume <= 0:
+        return []
+
+    volume_ratio = current_volume / average_volume
+
+    ema20 = ema(closes[-60:], 20)
+    ema50 = ema(closes[-60:], 50)
+    current_rsi = rsi(closes, 14)
+    current_atr = atr(closed, 14)
+
+    if (
+        ema20 is None or ema50 is None
+        or current_rsi is None or current_atr is None
+        or current_atr <= 0
+    ):
+        return []
+
+    bb_middle, bb_upper, bb_lower = bollinger(closes, 20)
+    current_price = float(ticker["lastPrice"])
+
+    signals = []
+    symbol_rules = rules[symbol]
+
+    # ---------------- LONG ----------------
+    long_trend = ema20 > ema50 and close > ema20
+    long_momentum = 50 <= current_rsi <= 72
+
+    if long_trend and long_momentum:
+        long_breakout = (
+            close > resistance
+            and volume_ratio >= CONFIRMED_MIN_VOLUME_RATIO
+            and close <= resistance * 1.01
+        )
+
+        distance_to_resistance = (
+            max(0.0, (resistance - close) / resistance * 100.0)
+        )
+        long_early = (
+            close <= resistance
+            and distance_to_resistance <= EARLY_MAX_DISTANCE_PERCENT
+            and volume_ratio >= EARLY_MIN_VOLUME_RATIO
+            and current_price <= resistance * 1.01
+        )
+
+        if long_breakout or long_early:
+            entry = current_price
+            stop = max(
+                support - (0.25 * current_atr),
+                entry - (1.5 * current_atr)
+            )
+
+            plan = build_trade_plan("LONG", entry, stop, symbol_rules)
+            if plan:
+                signals.append({
+                    "direction": "LONG",
+                    "stage": "CONFIRMED" if long_breakout else "EARLY",
+                    "volume_ratio": volume_ratio,
+                    "rsi": current_rsi,
+                    "level": resistance,
+                    "bb_upper": bb_upper,
+                    "bb_middle": bb_middle,
+                    **plan
+                })
+
+    # ---------------- SHORT ----------------
+    short_trend = ema20 < ema50 and close < ema20
+    short_momentum = 28 <= current_rsi <= 50
+
+    if short_trend and short_momentum:
+        short_breakdown = (
+            close < support
+            and volume_ratio >= CONFIRMED_MIN_VOLUME_RATIO
+            and close >= support * 0.99
+        )
+
+        distance_to_support = (
+            max(0.0, (close - support) / support * 100.0)
+        )
+        short_early = (
+            close >= support
+            and distance_to_support <= EARLY_MAX_DISTANCE_PERCENT
+            and volume_ratio >= EARLY_MIN_VOLUME_RATIO
+            and current_price >= support * 0.99
+        )
+
+        if short_breakdown or short_early:
+            entry = current_price
+            stop = min(
+                resistance + (0.25 * current_atr),
+                entry + (1.5 * current_atr)
+            )
+
+            plan = build_trade_plan("SHORT", entry, stop, symbol_rules)
+            if plan:
+                signals.append({
+                    "direction": "SHORT",
+                    "stage": "CONFIRMED" if short_breakdown else "EARLY",
+                    "volume_ratio": volume_ratio,
+                    "rsi": current_rsi,
+                    "level": support,
+                    "bb_lower": bb_lower,
+                    "bb_middle": bb_middle,
+                    **plan
+                })
+
+    return signals
+
+
 def make_message(symbol, signal):
+    direction = signal["direction"]
+    stage = signal["stage"]
+
+    if direction == "LONG":
+        direction_title = "🟢 LONG – תוכנית לפתיחת עסקת קנייה"
+        level_title = "התנגדות למעקב"
+    else:
+        direction_title = "🔴 SHORT – תוכנית לפתיחת עסקת מכירה"
+        level_title = "תמיכה למעקב"
+
+    if stage == "EARLY":
+        stage_title = "⏳ איתות מוקדם – לפני אישור פריצה/שבירה"
+    else:
+        stage_title = "🚀 איתות מאושר – פריצה/שבירה בנר סגור"
+
     return (
-        f"🚀 איתות קנייה – פריצה מאושרת\n\n"
-        f"מטבע: {symbol}\n"
-        f"מסחר: Binance Spot\n"
-        f"מסגרת זמן: 5 דקות\n\n"
-        f"🟢 מחיר כניסה: {price_text(signal['entry'])}\n"
-        f"🔴 סטופ לוס: {price_text(signal['stop'])}\n"
-        f"🎯 יעד רווח 1: {price_text(signal['target1'])}\n"
-        f"🎯 יעד רווח 2: {price_text(signal['target2'])}\n\n"
-        f"מחזור מסחר: פי {signal['volume_ratio']:.2f}\n"
+        f"{direction_title}\n"
+        f"{stage_title}\n\n"
+        f"צמד: {symbol}\n"
+        f"בורסה: Binance USD-M Futures\n"
+        f"מסגרת זמן: {INTERVAL}\n"
+        f"מינוף מתוכנן: x{PLANNED_LEVERAGE:g} | מצב: Isolated\n\n"
+        f"מחיר כניסה משוער: {price_text(signal['entry'])}\n"
+        f"סטופ לוס: {price_text(signal['stop'])}\n"
+        f"יעד 1 (1:2): {price_text(signal['target1'])}\n"
+        f"יעד 2 (1:3): {price_text(signal['target2'])}\n\n"
+        f"סיכון מתוכנן: {RISK_PERCENT:.2f}% מהתיק "
+        f"(כ-${ACCOUNT_EQUITY_USDT * RISK_PERCENT / 100:.2f})\n"
+        f"כמות משוערת: {signal['quantity']:.8g}\n"
+        f"שווי פוזיציה משוער: ${signal['notional']:.2f}\n"
+        f"ביטחונות משוערים ב-x10: ${signal['margin']:.2f}\n"
+        f"הפסד משוער בסטופ: ${signal['actual_risk']:.2f}\n"
+        f"מרחק לסטופ: {signal['stop_distance_percent']:.2f}%\n\n"
+        f"מחזור מסחר: פי {signal['volume_ratio']:.2f} מהממוצע\n"
         f"RSI: {signal['rsi']:.1f}\n"
-        f"רמת התנגדות: {price_text(signal['resistance'])}\n"
-        f"סיכון למחיר הסטופ: {signal['risk_percent']:.2f}%\n\n"
-        f"יחס סיכון/סיכוי: 1:2 ו-1:3\n"
-        f"⚠️ איתות לבדיקה, לא הוראת קנייה אוטומטית."
+        f"{level_title}: {price_text(signal['level'])}\n\n"
+        f"⚠️ איתות ותוכנית חישוב בלבד – לא נפתחת עסקה אוטומטית.\n"
+        f"יש לוודא מחיר, כמות, מינוף x10 ו-Isolated בבורסה לפני פעולה.\n"
+        f"הסיכון בפועל עלול להיות גבוה מהחישוב בגלל עמלות, החלקה ופערי ביצוע."
     )
 
 
 def scan():
     state = load_state()
 
-    tickers = api(
-        BINANCE + "/api/v3/ticker/24hr"
-    )
-
-    candidates = get_symbols(tickers)
+    tickers = api(BINANCE_FUTURES + "/fapi/v1/ticker/24hr")
+    candidates, rules = get_futures_symbols(tickers)
 
     sent = 0
     checked = 0
+    errors = 0
 
+    print(f"Found {len(candidates)} liquid USDT perpetual Futures pairs")
     print(
-        f"Found {len(candidates)} liquid USDT pairs"
+        f"Account: ${ACCOUNT_EQUITY_USDT:.2f}, "
+        f"risk: {RISK_PERCENT:.2f}%, "
+        f"planned leverage: x{PLANNED_LEVERAGE:g}"
     )
 
     for ticker in candidates:
@@ -375,33 +517,33 @@ def scan():
 
         try:
             checked += 1
+            signals = analyze(symbol, ticker, rules)
 
-            signal = analyze(symbol, ticker)
-
-            if signal is not None:
-                last_alert = float(state.get(symbol, 0))
+            for signal in signals:
+                state_key = f"{symbol}_{signal['direction']}_{signal['stage']}"
+                last_alert = float(state.get(state_key, 0))
                 now = time.time()
 
                 if now - last_alert >= ALERT_COOLDOWN:
                     message = make_message(symbol, signal)
 
                     if send_telegram(message):
-                        state[symbol] = now
+                        state[state_key] = now
                         save_state(state)
                         sent += 1
 
-        except Exception as e:
-            print(f"Error {symbol}: {e}")
+        except Exception as error:
+            errors += 1
+            print(f"Error {symbol}: {error}")
 
-        # השהיה לצמצום עומס על שרת Binance
+        # Small pause to reduce API pressure.
         time.sleep(0.12)
 
     save_state(state)
 
     print(
-        f"Scan finished. "
-        f"Checked: {checked}, "
-        f"Alerts sent: {sent}"
+        f"Scan finished. Checked: {checked}, "
+        f"Alerts sent: {sent}, Errors: {errors}"
     )
 
 
