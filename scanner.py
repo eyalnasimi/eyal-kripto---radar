@@ -4,7 +4,7 @@ import time
 import urllib.request
 import urllib.parse
 
-BINANCE = "https://api.binance.com"
+BINANCE = "https://data-api.binance.vision"
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "")
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "426609601")
 
