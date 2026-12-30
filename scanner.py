@@ -18,7 +18,19 @@ STATE_FILE = "state.json"
 MIN_QUOTE_VOLUME = 1_000_000
 MIN_VOLUME_RATIO = 1.5
 ALERT_COOLDOWN = 3600
+
 MAX_RISK_PERCENT = 3.0
+MIN_RISK_PERCENT = 0.25
+
+STABLECOINS = {
+    "USDT", "USDC", "BUSD", "FDUSD", "TUSD",
+    "USDP", "DAI", "USDE", "USD1", "USDS",
+    "RWUSD", "UST", "USTC", "EUR"
+}
+
+LEVERAGED_SUFFIXES = (
+    "UP", "DOWN", "BULL", "BEAR"
+)
 
 
 def api(url):
@@ -26,7 +38,7 @@ def api(url):
         try:
             req = urllib.request.Request(
                 url,
-                headers={"User-Agent": "EyalCryptoRadar/2.0"}
+                headers={"User-Agent": "EyalCryptoRadar/3.0"}
             )
             with urllib.request.urlopen(req, timeout=20) as response:
                 return json.loads(response.read().decode())
@@ -167,7 +179,7 @@ def get_symbols(tickers):
     )
 
     allowed = {
-        item["symbol"]
+        item["symbol"]: item["baseAsset"]
         for item in exchange["symbols"]
         if item["quoteAsset"] == "USDT"
         and item["status"] == "TRADING"
@@ -182,7 +194,14 @@ def get_symbols(tickers):
         if symbol not in allowed:
             continue
 
-        if not symbol.endswith("USDT"):
+        base_asset = allowed[symbol]
+
+        # סינון מטבעות יציבים
+        if base_asset in STABLECOINS:
+            continue
+
+        # סינון מטבעות ממונפים
+        if base_asset.endswith(LEVERAGED_SUFFIXES):
             continue
 
         quote_volume = float(ticker["quoteVolume"])
@@ -217,7 +236,6 @@ def analyze(symbol, ticker):
         return None
 
     closes = [float(c[4]) for c in closed]
-    volumes = [float(c[5]) for c in closed]
 
     last = closed[-1]
     close = float(last[4])
@@ -270,7 +288,7 @@ def analyze(symbol, ticker):
     if bb_now <= bb_previous:
         return None
 
-    # לא לרדוף אחרי מטבע שכבר התרחק ממחיר האיתות
+    # לא לרדוף אחרי מחיר שכבר התרחק
     if current_price < resistance:
         return None
 
@@ -279,14 +297,25 @@ def analyze(symbol, ticker):
 
     entry = current_price
 
-    # סטופ מתחת לרמת הפריצה
-    stop = resistance - (0.5 * current_atr)
+    # סטופ מתחת להתנגדות, עם מרחק מינימלי
+    stop_distance = max(
+        0.5 * current_atr,
+        entry * (MIN_RISK_PERCENT / 100)
+    )
+
+    stop = min(
+        resistance - (0.5 * current_atr),
+        entry - stop_distance
+    )
 
     if stop <= 0 or stop >= entry:
         return None
 
     risk = entry - stop
     risk_percent = (risk / entry) * 100
+
+    if risk_percent < MIN_RISK_PERCENT:
+        return None
 
     if risk_percent > MAX_RISK_PERCENT:
         return None
@@ -334,10 +363,6 @@ def scan():
 
     candidates = get_symbols(tickers)
 
-    ticker_map = {
-        t["symbol"]: t for t in candidates
-    }
-
     sent = 0
     checked = 0
 
@@ -351,31 +376,25 @@ def scan():
         try:
             checked += 1
 
-            signal = analyze(
-                symbol,
-                ticker_map[symbol]
-            )
+            signal = analyze(symbol, ticker)
 
-            if signal is None:
-                continue
+            if signal is not None:
+                last_alert = float(state.get(symbol, 0))
+                now = time.time()
 
-            last_alert = float(state.get(symbol, 0))
-            now = time.time()
+                if now - last_alert >= ALERT_COOLDOWN:
+                    message = make_message(symbol, signal)
 
-            if now - last_alert < ALERT_COOLDOWN:
-                continue
-
-            message = make_message(symbol, signal)
-
-            if send_telegram(message):
-                state[symbol] = now
-                save_state(state)
-                sent += 1
-
-            time.sleep(0.08)
+                    if send_telegram(message):
+                        state[symbol] = now
+                        save_state(state)
+                        sent += 1
 
         except Exception as e:
             print(f"Error {symbol}: {e}")
+
+        # השהיה לצמצום עומס על שרת Binance
+        time.sleep(0.12)
 
     save_state(state)
 
