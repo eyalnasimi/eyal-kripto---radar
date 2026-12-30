@@ -19,7 +19,7 @@ jobs:
       - name: Test OKX connection
         shell: bash
         run: |
-          python - <<'PY'
+          cat > test_okx.py <<'PYTHON'
           import json
           import urllib.request
           import sys
@@ -50,4 +50,6 @@ jobs:
           except Exception as error:
               print("OKX CONNECTION FAILED:", error)
               sys.exit(1)
-          PY
+          PYTHON
+
+          python test_okx.py
