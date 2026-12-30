@@ -5,6 +5,13 @@ on:
   schedule:
     - cron: "*/15 * * * *"
 
+permissions:
+  contents: write
+
+concurrency:
+  group: eyal-crypto-radar
+  cancel-in-progress: false
+
 jobs:
   scan:
     runs-on: ubuntu-latest
@@ -18,36 +25,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Test OKX connection
-        shell: bash
-        run: |
-          python - <<'PYTHON'
-          import json
-          import urllib.request
-
-          url = "https://www.okx.com/api/v5/market/tickers?instType=SWAP"
-          request = urllib.request.Request(
-              url,
-              headers={"User-Agent": "EyalCryptoRadar/1.0"}
-          )
-
-          with urllib.request.urlopen(request, timeout=20) as response:
-              data = json.loads(response.read().decode("utf-8"))
-
-          contracts = data.get("data", [])
-
-          print("OKX response code:", data.get("code"))
-          print("Contracts received:", len(contracts))
-
-          if data.get("code") != "0" or not contracts:
-              raise RuntimeError("Invalid OKX response")
-
-          print("OKX CONNECTION SUCCESSFUL")
-          PYTHON
-
-      - name: Run OKX scanner
-        run: python okx_scanner.py
 
       - name: Test Telegram connection
         if: github.event_name == 'workflow_dispatch'
@@ -87,5 +64,24 @@ jobs:
 
           print("TELEGRAM MESSAGE SENT SUCCESSFULLY")
           PYTHON
-          print("TELEGRAM MESSAGE SENT SUCCESSFULLY")
-          PYTHON
+
+      - name: Run OKX scanner
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python okx_scanner.py
+
+      - name: Save scanner state
+        run: |
+          if [ -f scanner_state.json ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add scanner_state.json
+
+            if ! git diff --cached --quiet; then
+              git commit -m "Update scanner state"
+              git push
+            fi
+          else
+            echo "No scanner state to save"
+          fi
