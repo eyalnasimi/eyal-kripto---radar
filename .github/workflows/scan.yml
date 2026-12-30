@@ -51,4 +51,3 @@ jobs:
               print("OKX CONNECTION FAILED:", error)
               sys.exit(1)
           '
-          PY
