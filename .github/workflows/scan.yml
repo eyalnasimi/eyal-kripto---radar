@@ -17,8 +17,9 @@ jobs:
           python-version: "3.12"
 
       - name: Test OKX connection
+        shell: bash
         run: |
-          python -c '
+          python - <<'PY'
           import json
           import urllib.request
           import sys
@@ -40,12 +41,16 @@ jobs:
               print("Contracts received:", len(contracts))
 
               if data.get("code") != "0" or not contracts:
-                  print("OKX returned an invalid response")
-                  sys.exit(1)
+                  raise RuntimeError("Invalid OKX response")
 
               print("Sample contract:", contracts[0].get("instId"))
               print("Sample price:", contracts[0].get("last"))
               print("OKX CONNECTION SUCCESSFUL")
+
+          except Exception as error:
+              print("OKX CONNECTION FAILED:", error)
+              sys.exit(1)
+          PY
 
           except Exception as error:
               print("OKX CONNECTION FAILED:", error)
