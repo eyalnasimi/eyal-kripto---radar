@@ -21,9 +21,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: בדיקת תקינות
+      - name: Check files
         run: |
-          echo "בודק קבצים"
+          echo "Checking files"
           ls -l scanner.py
           python --version
           python -m py_compile scanner.py
