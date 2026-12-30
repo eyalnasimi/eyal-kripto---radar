@@ -18,10 +18,10 @@ jobs:
 
       - name: Test OKX connection
         run: |
-          python - <<'PY'
+          python -c '
           import json
           import urllib.request
-          import urllib.error
+          import sys
 
           url = "https://www.okx.com/api/v5/market/tickers?instType=SWAP"
 
@@ -40,7 +40,8 @@ jobs:
               print("Contracts received:", len(contracts))
 
               if data.get("code") != "0" or not contracts:
-                  raise Exception("OKX returned an invalid response")
+                  print("OKX returned an invalid response")
+                  sys.exit(1)
 
               print("Sample contract:", contracts[0].get("instId"))
               print("Sample price:", contracts[0].get("last"))
@@ -48,7 +49,6 @@ jobs:
 
           except Exception as error:
               print("OKX CONNECTION FAILED:", error)
-              raise
-          PY
-              raise
+              sys.exit(1)
+          '
           PY
