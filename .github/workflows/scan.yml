@@ -6,11 +6,14 @@ on:
     - cron: "*/15 * * * *"
 
 jobs:
-  test-connection:
+  scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 5
 
     steps:
+      - name: Download project files
+        uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -53,3 +56,6 @@ jobs:
           PYTHON
 
           python test_okx.py
+
+      - name: Run OKX scanner
+        run: python okx_scanner.py
