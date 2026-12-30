@@ -16,14 +16,14 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Test Bybit connection
+      - name: Test OKX connection
         run: |
           python - <<'PY'
           import json
           import urllib.request
           import urllib.error
 
-          url = "https://api.bybit.com/v5/market/tickers?category=linear"
+          url = "https://www.okx.com/api/v5/market/tickers?instType=SWAP"
 
           try:
               request = urllib.request.Request(
@@ -34,16 +34,21 @@ jobs:
               with urllib.request.urlopen(request, timeout=20) as response:
                   data = json.loads(response.read().decode("utf-8"))
 
-              print("Bybit retCode:", data.get("retCode"))
-              contracts = data.get("result", {}).get("list", [])
+              contracts = data.get("data", [])
+
+              print("OKX response code:", data.get("code"))
               print("Contracts received:", len(contracts))
 
-              if data.get("retCode") != 0 or not contracts:
-                  raise Exception("Bybit returned an invalid response")
+              if data.get("code") != "0" or not contracts:
+                  raise Exception("OKX returned an invalid response")
 
-              print("BYBIT CONNECTION SUCCESSFUL")
+              print("Sample contract:", contracts[0].get("instId"))
+              print("Sample price:", contracts[0].get("last"))
+              print("OKX CONNECTION SUCCESSFUL")
 
           except Exception as error:
-              print("BYBIT CONNECTION FAILED:", error)
+              print("OKX CONNECTION FAILED:", error)
+              raise
+          PY
               raise
           PY
