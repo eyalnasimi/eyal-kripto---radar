@@ -10,13 +10,23 @@ def candle(ts, o=100, h=101, l=99, c=100, v=1000):
 
 class ExecutionBacktestTests(unittest.TestCase):
     def test_next_bar_open_entry_and_target_exit(self):
-        bars = [candle(0), candle(300000, o=100, h=106, l=99, c=104)]
+        bars = [candle(0), candle(300000, o=100, h=111, l=99, c=108)]
         signal = {"direction": "LONG", "stop": 95, "target1": 105,
                   "stage": "EARLY", "signal_timestamp": 299999}
         trades = _simulate(bars, [(300000, signal)], 300000, 0, 0, "target1")
         self.assertEqual(len(trades), 1)
         self.assertEqual(trades[0]["entry"], 100)
-        self.assertEqual(trades[0]["exit"], 105)
+        self.assertEqual(trades[0]["target"], 110)
+        self.assertEqual(trades[0]["exit"], 110)
+        self.assertEqual(trades[0]["exit_reason"], "TARGET")
+
+    def test_target_is_reanchored_to_actual_fill_after_slippage(self):
+        bars = [candle(0), candle(300000, o=101, h=112, l=100, c=110)]
+        signal = {"direction": "LONG", "stop": 95, "target1": 105}
+        trades = _simulate(bars, [(300000, signal)], 300000, 0, 10, "target2")
+        self.assertAlmostEqual(trades[0]["entry"], 101.101)
+        expected_risk = trades[0]["entry"] - 95
+        self.assertAlmostEqual(trades[0]["target"], trades[0]["entry"] + 3 * expected_risk)
         self.assertEqual(trades[0]["exit_reason"], "TARGET")
 
     def test_stop_wins_when_stop_and_target_hit_same_bar(self):
@@ -26,11 +36,12 @@ class ExecutionBacktestTests(unittest.TestCase):
         self.assertEqual(trades[0]["exit_reason"], "STOP")
 
     def test_short_direction_and_costs_are_applied(self):
-        bars = [candle(0), candle(300000, o=100, h=101, l=94, c=96)]
+        bars = [candle(0), candle(300000, o=100, h=101, l=89, c=92)]
         signal = {"direction": "SHORT", "stop": 105, "target1": 95}
         trades = _simulate(bars, [(300000, signal)], 300000, 5, 5, "target1")
+        self.assertEqual(trades[0]["target"], 90)
         self.assertEqual(trades[0]["exit_reason"], "TARGET")
-        self.assertLess(trades[0]["net_return_pct"], 5.0)
+        self.assertLess(trades[0]["net_return_pct"], 10.0)
 
 
     def test_negative_costs_are_rejected(self):
