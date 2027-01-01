@@ -75,6 +75,12 @@ def analyze(t):
     sym=t["symbol"]
     c=api("/api/v3/klines",{"symbol":sym,"interval":INTERVAL,"limit":80})[:-1]
     if len(c)<55:return None
+    # Higher-timeframe confirmation: 15m trend must agree with the LONG.
+    trend=api("/api/v3/klines",{"symbol":sym,"interval":"15m","limit":80})[:-1]
+    if len(trend)<55:return None
+    trend_closes=[float(x[4]) for x in trend]
+    trend_e20,trend_e50=ema(trend_closes[-60:],20),ema(trend_closes[-60:],50)
+    if trend_e20 is None or trend_e50 is None or not (trend_e20>trend_e50 and trend_closes[-1]>trend_e20):return None
     closes=[float(x[4]) for x in c]
     close=closes[-1]; last=c[-1]
     prev=c[-21:-1]
@@ -118,7 +124,7 @@ def main():
             msg=("🚨 EYAL CRYPTO RADAR – BINANCE SPOT\n"
                  "━━━━━━━━━━━━━━\n"
                  f"🪙 צמד: {t['symbol']}\n📊 כיוון: LONG – קנייה בשוק Spot\n"
-                 f"📍 מצב: {stage}\n💰 מחיר כניסה משוער: {fmt(s['entry'])}\n"
+                 f"📍 מצב: {stage}\n🕒 מגמה מאשרת: 15 דקות\n💰 מחיר כניסה משוער: {fmt(s['entry'])}\n"
                  f"🛑 סטופ לוס: {fmt(s['stop'])}\n🎯 יעד 1 (1:2): {fmt(s['tp1'])}\n"
                  f"🎯 יעד 2 (1:3): {fmt(s['tp2'])}\n💪 ציון טכני: {s['score']}/100\n"
                  f"📈 RSI: {s['rsi']:.1f}\n📊 מחזור: פי {s['volume']:.2f} מהממוצע\n"
