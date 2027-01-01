@@ -264,7 +264,6 @@ def get_futures_symbols(tickers):
 def build_trade_plan(direction, entry, stop, rules):
     if entry <= 0 or stop <= 0:
         return None
-
     if direction == "LONG" and stop >= entry:
         return None
     if direction == "SHORT" and stop <= entry:
@@ -273,27 +272,9 @@ def build_trade_plan(direction, entry, stop, rules):
     risk_per_unit = abs(entry - stop)
     if risk_per_unit <= 0:
         return None
-
     stop_distance_percent = (risk_per_unit / entry) * 100.0
     if stop_distance_percent > MAX_STOP_DISTANCE_PERCENT:
         return None
-
-    risk_budget = ACCOUNT_EQUITY_USDT * (RISK_PERCENT / 100.0)
-
-    # Quantity is calculated from the planned loss at the stop.
-    quantity_by_risk = risk_budget / risk_per_unit
-
-    # Cap notional exposure at account equity x planned leverage.
-    quantity_by_notional = MAX_NOTIONAL_USDT / entry
-    quantity = min(quantity_by_risk, quantity_by_notional)
-
-    quantity = floor_to_step(quantity, rules.get("step_size", 0))
-    if quantity <= 0 or quantity < rules.get("min_qty", 0):
-        return None
-
-    notional = quantity * entry
-    margin_estimate = notional / PLANNED_LEVERAGE
-    actual_risk = quantity * risk_per_unit
 
     if direction == "LONG":
         target1 = entry + (risk_per_unit * 2)
@@ -313,13 +294,8 @@ def build_trade_plan(direction, entry, stop, rules):
         "stop": stop,
         "target1": target1,
         "target2": target2,
-        "quantity": quantity,
-        "notional": notional,
-        "margin": margin_estimate,
-        "actual_risk": actual_risk,
         "stop_distance_percent": stop_distance_percent
     }
-
 
 def analyze(symbol, ticker, rules):
     query = urllib.parse.urlencode({
@@ -492,23 +468,17 @@ def make_message(symbol, signal):
         f"צמד: {symbol}\n"
         f"בורסה: Binance USD-M Futures\n"
         f"מסגרת זמן: {INTERVAL} | מגמה מאשרת: 15 דקות\n"
-        f"מינוף מתוכנן: x{PLANNED_LEVERAGE:g} | מצב: Isolated\n\n"
+        f"מסגרת זמן: 5 דקות עם אישור מגמה ב-15 דקות\n\n"
         f"מחיר כניסה משוער: {price_text(signal['entry'])}\n"
         f"סטופ לוס: {price_text(signal['stop'])}\n"
         f"יעד 1 (1:2): {price_text(signal['target1'])}\n"
         f"יעד 2 (1:3): {price_text(signal['target2'])}\n\n"
-        f"סיכון מתוכנן: {RISK_PERCENT:.2f}% מהתיק "
-        f"(כ-${ACCOUNT_EQUITY_USDT * RISK_PERCENT / 100:.2f})\n"
-        f"כמות משוערת: {signal['quantity']:.8g}\n"
-        f"שווי פוזיציה משוער: ${signal['notional']:.2f}\n"
-        f"ביטחונות משוערים ב-x10: ${signal['margin']:.2f}\n"
-        f"הפסד משוער בסטופ: ${signal['actual_risk']:.2f}\n"
         f"מרחק לסטופ: {signal['stop_distance_percent']:.2f}%\n\n"
         f"מחזור מסחר: פי {signal['volume_ratio']:.2f} מהממוצע\n"
         f"RSI: {signal['rsi']:.1f}\n"
         f"{level_title}: {price_text(signal['level'])}\n\n"
         f"⚠️ איתות ותוכנית חישוב בלבד – לא נפתחת עסקה אוטומטית.\n"
-        f"יש לוודא מחיר, כמות, מינוף x10 ו-Isolated בבורסה לפני פעולה.\n"
+        f"יש לחשב גודל פוזיציה ולבחור מינוף באופן עצמאי לפני פעולה.\n"
         f"הסיכון בפועל עלול להיות גבוה מהחישוב בגלל עמלות, החלקה ופערי ביצוע."
     )
 
@@ -524,11 +494,7 @@ def scan():
     errors = 0
 
     print(f"Found {len(candidates)} liquid USDT perpetual Futures pairs | SHORT alerts only; LONG from Spot")
-    print(
-        f"Account: ${ACCOUNT_EQUITY_USDT:.2f}, "
-        f"risk: {RISK_PERCENT:.2f}%, "
-        f"planned leverage: x{PLANNED_LEVERAGE:g}"
-    )
+    print("Signals only; no account size, leverage or orders are assumed.")
 
     for ticker in candidates:
         symbol = ticker["symbol"]
