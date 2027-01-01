@@ -53,7 +53,7 @@ def download_binance(symbol, interval, days, opener=None, now_ms=None):
                 rows.append({
                     "timestamp": int(candle[0]), "open": float(candle[1]),
                     "high": float(candle[2]), "low": float(candle[3]),
-                    "close": float(candle[4]), "volume": float(candle[5]),
+                    "close": float(candle[4]), "volume": float(candle[7]),
                 })
         next_cursor = int(data[-1][0]) + 1
         if next_cursor <= cursor:
