@@ -21,8 +21,8 @@ class IndicatorTests(unittest.TestCase):
 
     def test_rsi_wilder_smoothing(self):
         # Changes: +1, -1, +1, -1. Initial averages are 2/3 and 1/3.
-        # One Wilder update gives avg gain=7/9, avg loss=5/9.
-        expected = 100.0 - 100.0 / (1.0 + (7.0 / 5.0))
+        # One Wilder update gives avg gain=4/9, avg loss=5/9.
+        expected = 100.0 - 100.0 / (1.0 + (4.0 / 5.0))
         self.assertAlmostEqual(rsi_wilder([10, 11, 10, 11, 10], 3), expected)
 
     def test_true_range_includes_gap(self):
