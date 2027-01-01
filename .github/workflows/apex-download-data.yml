@@ -30,13 +30,6 @@ on:
         required: true
         default: "5"
         type: string
-      target:
-        description: "Profit target used in the backtest"
-        required: true
-        type: choice
-        options:
-          - target1
-          - target2
 
 permissions:
   contents: read
@@ -63,7 +56,6 @@ jobs:
           DAYS: ${{ inputs.days }}
           FEE_BPS: ${{ inputs.fee_bps }}
           SLIPPAGE_BPS: ${{ inputs.slippage_bps }}
-          TARGET: ${{ inputs.target }}
         run: |
           set -euo pipefail
           mkdir -p research-data
@@ -94,14 +86,20 @@ jobs:
               MARKET="okx"
             fi
 
-            python apex_live_backtest.py \
-              --market "$MARKET" \
-              --5m "$OUT_DIR/5m.csv" \
-              --15m "$OUT_DIR/15m.csv" \
-              --fee-bps "$FEE_BPS" \
-              --slippage-bps "$SLIPPAGE_BPS" \
-              --target "$TARGET" \
-              --output "$OUT_DIR/backtest-results.json"
+            for TARGET in target1 target2; do
+              for ANCHOR in signal fill; do
+                echo "----- Backtest: $SYMBOL | $TARGET | $ANCHOR -----"
+                python apex_live_backtest.py \
+                  --market "$MARKET" \
+                  --5m "$OUT_DIR/5m.csv" \
+                  --15m "$OUT_DIR/15m.csv" \
+                  --fee-bps "$FEE_BPS" \
+                  --slippage-bps "$SLIPPAGE_BPS" \
+                  --target "$TARGET" \
+                  --target-anchor "$ANCHOR" \
+                  --output "$OUT_DIR/backtest-$TARGET-$ANCHOR.json"
+              done
+            done
 
             COUNT=$((COUNT + 1))
           done
@@ -113,20 +111,21 @@ jobs:
 
           python - <<'PY'
           import csv, glob, json, os
-          files = sorted(glob.glob("research-data/*/backtest-results.json"))
+          files = sorted(glob.glob("research-data/*/backtest-target*-*.json"))
           with open("research-data/summary.csv", "w", newline="", encoding="utf-8") as handle:
               writer = csv.writer(handle)
-              writer.writerow(["symbol", "trade_count", "win_rate_pct", "net_return_pct",
-                               "expectancy_r", "profit_factor", "max_drawdown_pct"])
+              writer.writerow(["symbol", "target", "target_anchor", "trade_count", "win_rate_pct",
+                               "net_return_pct", "expectancy_r", "profit_factor", "max_drawdown_pct"])
               for path in files:
                   with open(path, encoding="utf-8") as source:
                       report = json.load(source)
                   s = report.get("summary", {})
                   writer.writerow([os.path.basename(os.path.dirname(path)),
+                                   report.get("target_used"), report.get("target_anchor"),
                                    s.get("trade_count"), s.get("win_rate_pct"),
                                    s.get("net_return_pct"), s.get("expectancy_r"),
                                    s.get("profit_factor"), s.get("max_drawdown_pct")])
-          print("Created multi-asset summary for", len(files), "assets")
+          print("Created comparison summary for", len(files), "backtests")
           PY
 
       - name: Upload candles and backtest reports
