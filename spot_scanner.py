@@ -91,7 +91,8 @@ def analyze(t):
     e20,e50=ema(closes[-60:],20),ema(closes[-60:],50)
     strength=rsi(closes); volatility=atr(c)
     if None in (e20,e50,strength,volatility) or volatility<=0:return None
-    price=float(t["lastPrice"])
+    # Use the same fully closed candle for signal, entry, stop and targets.
+    price=close
     if not (e20>e50 and close>e20 and 50<=strength<=72):return None
     confirmed=close>resistance and vol>=1.5 and close<=resistance*1.01
     distance=max(0,(resistance-close)/resistance*100)
@@ -130,9 +131,7 @@ def main():
                  f"📈 RSI: {s['rsi']:.1f}\n📊 מחזור: פי {s['volume']:.2f} מהממוצע\n"
                  f"📍 התנגדות למעקב: {fmt(s['resistance'])}\n"
                  "⚖️ איתות Spot ללא מינוף | אין פתיחת עסקאות אוטומטית\n"
-                 "🔎 אפשר לבחון גם LONG ב-Binance Futures במינוף X10, אך איתות זה מבוסס Spot בלבד ואינו אישור כניסה לחוזים.\n"
-                 "לפני כניסה ב-Futures יש לוודא שהחוזה זמין ושמגמת 5 ו-15 דקות בחוזים תומכת ב-LONG.\n"
-                 "⚠️ מינוף X10 מגדיל גם הפסדים ועלול להביא לחיסול הפוזיציה. יש לבדוק מחיר, נזילות, סטופ ומרחק חיסול.")
+                 "⚠️ איתות טכני בלבד – יש לבדוק מחיר ונזילות לפני החלטה. אין פתיחת עסקאות אוטומטית.")
             send(msg); state[key]=time.time()
             with open(STATE_FILE,"w",encoding="utf-8") as f: json.dump(state,f,ensure_ascii=False)
             sent+=1
