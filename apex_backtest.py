@@ -91,12 +91,19 @@ def backtest(
         for j in range(i + 1, exit_index + 1):
             bar = candles[j]
             high, low = float(bar["high"]), float(bar["low"])
+            open_price = float(bar["open"])
             if direction == "LONG":
+                gap_stop = open_price <= stop
                 hit_stop, hit_target = low <= stop, high >= target
             else:
+                gap_stop = open_price >= stop
                 hit_stop, hit_target = high >= stop, low <= target
 
-            # Conservative fill convention: stop wins if both levels trade in one bar.
+            # Stops fill at the open when price gaps through them. If both levels
+            # trade intrabar, assume stop first (conservative OHLC convention).
+            if gap_stop:
+                exit_price, exit_reason, exit_index = open_price, "STOP_GAP", j
+                break
             if hit_stop:
                 exit_price, exit_reason, exit_index = stop, "STOP", j
                 break
@@ -142,7 +149,7 @@ def _summary(trades: Sequence[Mapping[str, float]]) -> dict:
     wins = [x for x in rs if x > 0]
     losses = [x for x in rs if x < 0]
     gross_wins, gross_losses = sum(wins), abs(sum(losses))
-    factor = gross_wins / gross_losses if gross_losses else (float("inf") if wins else 0.0)
+    factor = gross_wins / gross_losses if gross_losses else (None if wins else 0.0)
     compounded = 1.0
     for t in trades:
         compounded *= 1.0 + float(t["net_return_pct"]) / 100.0
