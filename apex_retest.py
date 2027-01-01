@@ -11,14 +11,12 @@ from pathlib import Path
 
 from apex_live_backtest import (
     _apply_signal_cooldown,
-    _atr_simple,
-    _ema,
-    _rsi_simple,
     _simulate,
     _summary,
     _validate,
     load_candles,
 )
+from apex_live_signals import _atr_simple, _ema, _rsi_simple
 
 
 def _bullish_15m_trend(candles):
@@ -86,17 +84,13 @@ def generate_retest_events(
         average_volume = sum(float(row["volume"]) for row in history) / lookback
         volume_ratio = float(bar["volume"]) / average_volume if average_volume else 0.0
         open_price = float(bar["open"])
-        high = float(bar["high"])
         low = float(bar["low"])
         close = float(bar["close"])
 
         if pending is not None:
             age = i - pending["breakout_index"]
             level = pending["level"]
-            invalidated = (
-                age > max_wait_bars
-                or close < level * (1 - max_retest_depth)
-            )
+            invalidated = age > max_wait_bars or close < level * (1 - max_retest_depth)
             if invalidated:
                 pending = None
             elif age >= 1:
@@ -143,7 +137,6 @@ def generate_retest_events(
                     pending = None
                     continue
 
-        # A new confirmed breakout establishes a pending retest setup.
         if close > resistance and volume_ratio >= min_breakout_volume and close <= resistance * 1.01:
             pending = {
                 "level": resistance,
