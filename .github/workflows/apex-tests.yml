@@ -1,0 +1,41 @@
+name: NASIMI APEX - Automated Tests
+
+on:
+  push:
+    branches:
+      - nasimi-apex-development
+    paths:
+      - "apex_*.py"
+      - "tests/**"
+      - ".github/workflows/apex-tests.yml"
+  pull_request:
+    branches:
+      - nasimi-apex-development
+    paths:
+      - "apex_*.py"
+      - "tests/**"
+      - ".github/workflows/apex-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nasimi-apex-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: Python unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run independent engine tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v
