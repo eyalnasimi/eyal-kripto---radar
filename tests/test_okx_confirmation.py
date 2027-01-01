@@ -1,8 +1,45 @@
 import unittest
-from unittest.mock import patch
+import urllib.error
+from email.message import Message
+from unittest.mock import Mock, patch
 
 import okx_scanner
 from okx_scanner import classify_binance_trend
+
+
+
+class ExchangeRetryTests(unittest.TestCase):
+    def test_request_json_retries_rate_limit_then_succeeds(self):
+        headers = Message()
+        headers["Retry-After"] = "0"
+        rate_limit = urllib.error.HTTPError(
+            "https://example.test", 429, "Too Many Requests", headers, None
+        )
+        response = Mock()
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        response.read.return_value = b'{"ok": true}'
+
+        with patch.object(okx_scanner.urllib.request, "urlopen",
+                          side_effect=[rate_limit, response]) as urlopen, \
+             patch.object(okx_scanner.time, "sleep") as sleep:
+            result = okx_scanner.request_json("https://example.test")
+
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(urlopen.call_count, 2)
+        sleep.assert_called_once_with(1.0)
+
+    def test_request_json_does_not_retry_client_errors(self):
+        error = urllib.error.HTTPError(
+            "https://example.test", 400, "Bad Request", Message(), None
+        )
+        with patch.object(okx_scanner.urllib.request, "urlopen",
+                          side_effect=error) as urlopen, \
+             patch.object(okx_scanner.time, "sleep") as sleep:
+            with self.assertRaises(urllib.error.HTTPError):
+                okx_scanner.request_json("https://example.test")
+        urlopen.assert_called_once()
+        sleep.assert_not_called()
 
 
 class BinanceContextTests(unittest.TestCase):
