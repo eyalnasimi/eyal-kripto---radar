@@ -112,9 +112,16 @@ def _simulate(execution_candles, signal_events, duration_ms, fee_bps, slippage_b
         if active is None and signal is not None:
             direction = signal["direction"]
             entry = o * (1 + slip if direction == "LONG" else 1 - slip)
-            stop, target = float(signal["stop"]), float(signal[target_key])
-            valid = stop < entry < target if direction == "LONG" else target < entry < stop
+            stop = float(signal["stop"])
+            # Re-anchor the target to the actual simulated fill, not the prior
+            # signal candle close. The stop remains the technical invalidation
+            # level; target1/target2 therefore represent exactly 2R/3R from fill.
+            valid = stop < entry if direction == "LONG" else stop > entry
             if valid:
+                risk = abs(entry - stop)
+                reward_multiple = 2.0 if target_key == "target1" else 3.0
+                target = (entry + reward_multiple * risk if direction == "LONG"
+                          else entry - reward_multiple * risk)
                 active = {
                     "signal_timestamp": signal.get("signal_timestamp"),
                     "signal_index": signal.get("signal_index"),
