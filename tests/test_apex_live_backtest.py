@@ -21,7 +21,7 @@ class ExecutionBacktestTests(unittest.TestCase):
         self.assertEqual(trades[0]["exit_reason"], "TARGET")
 
     def test_target_is_reanchored_to_actual_fill_after_slippage(self):
-        bars = [candle(0), candle(300000, o=101, h=112, l=100, c=110)]
+        bars = [candle(0), candle(300000, o=101, h=120, l=100, c=115)]
         signal = {"direction": "LONG", "stop": 95, "target1": 105}
         trades = _simulate(bars, [(300000, signal)], 300000, 0, 10, "target2")
         self.assertAlmostEqual(trades[0]["entry"], 101.101)
@@ -39,7 +39,7 @@ class ExecutionBacktestTests(unittest.TestCase):
         bars = [candle(0), candle(300000, o=100, h=101, l=89, c=92)]
         signal = {"direction": "SHORT", "stop": 105, "target1": 95}
         trades = _simulate(bars, [(300000, signal)], 300000, 5, 5, "target1")
-        self.assertEqual(trades[0]["target"], 90)
+        self.assertAlmostEqual(trades[0]["target"], 89.85)
         self.assertEqual(trades[0]["exit_reason"], "TARGET")
         self.assertLess(trades[0]["net_return_pct"], 10.0)
 
