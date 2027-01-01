@@ -35,7 +35,12 @@ def _validate(rows, label):
 
 def _simulate(execution_candles, signal_events, duration_ms, fee_bps, slippage_bps, target_key):
     """Enter at the next candle open, then evaluate that candle's full range."""
+    if fee_bps < 0 or slippage_bps < 0:
+        raise ValueError("fees and slippage must be non-negative")
     fee, slip = fee_bps / 10000.0, slippage_bps / 10000.0
+    event_times = [int(t) for t, _ in signal_events]
+    if len(event_times) != len(set(event_times)):
+        raise ValueError("Only one signal event is allowed per execution candle")
     events = {int(t): s for t, s in signal_events}
     trades, active = [], None
 
