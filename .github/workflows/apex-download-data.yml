@@ -25,7 +25,7 @@ on:
       days:
         description: "History window in days"
         required: true
-        default: "30"
+        default: "90"
         type: string
 
 permissions:
