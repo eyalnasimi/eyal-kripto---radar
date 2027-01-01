@@ -29,6 +29,20 @@ class ExecutionBacktestTests(unittest.TestCase):
         self.assertAlmostEqual(trades[0]["target"], trades[0]["entry"] + 3 * expected_risk)
         self.assertEqual(trades[0]["exit_reason"], "TARGET")
 
+    def test_fixed_signal_target_is_preserved(self):
+        bars = [candle(0), candle(300000, o=101, h=106, l=100, c=104)]
+        signal = {"direction": "LONG", "stop": 95, "target1": 105}
+        trades = _simulate(bars, [(300000, signal)], 300000, 0, 0, "target1",
+                           target_anchor="signal")
+        self.assertEqual(trades[0]["entry"], 101)
+        self.assertEqual(trades[0]["target"], 105)
+        self.assertEqual(trades[0]["exit_reason"], "TARGET")
+
+    def test_invalid_target_anchor_is_rejected(self):
+        bars = [candle(0), candle(300000)]
+        with self.assertRaises(ValueError):
+            _simulate(bars, [], 300000, 0, 0, "target1", target_anchor="unknown")
+
     def test_stop_wins_when_stop_and_target_hit_same_bar(self):
         bars = [candle(0), candle(300000, o=100, h=106, l=94, c=102)]
         signal = {"direction": "LONG", "stop": 95, "target1": 105}
