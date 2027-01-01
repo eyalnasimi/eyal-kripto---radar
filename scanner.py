@@ -331,6 +331,22 @@ def analyze(symbol, ticker, rules):
 
     # Use closed candles only; ignore the currently forming candle.
     closed = candles[:-1]
+
+    # Higher-timeframe confirmation: 15m trend must agree with the SHORT.
+    trend_query = urllib.parse.urlencode({
+        "symbol": symbol,
+        "interval": "15m",
+        "limit": 80
+    })
+    trend_candles = api(BINANCE_FUTURES + "/fapi/v1/klines?" + trend_query)[:-1]
+    if len(trend_candles) < 55:
+        return []
+    trend_closes = [float(candle[4]) for candle in trend_candles]
+    trend_ema20 = ema(trend_closes[-60:], 20)
+    trend_ema50 = ema(trend_closes[-60:], 50)
+    trend_close = trend_closes[-1]
+    if trend_ema20 is None or trend_ema50 is None:
+        return []
     if len(closed) < 55:
         return []
 
@@ -373,7 +389,7 @@ def analyze(symbol, ticker, rules):
     long_trend = ema20 > ema50 and close > ema20
     long_momentum = 50 <= current_rsi <= 72
 
-    if long_trend and long_momentum:
+    if False and long_trend and long_momentum:  # LONG alerts are handled by Binance Spot to avoid duplicates.
         long_breakout = (
             close > resistance
             and volume_ratio >= CONFIRMED_MIN_VOLUME_RATIO
@@ -414,7 +430,7 @@ def analyze(symbol, ticker, rules):
     short_trend = ema20 < ema50 and close < ema20
     short_momentum = 28 <= current_rsi <= 50
 
-    if short_trend and short_momentum:
+    if short_trend and short_momentum and trend_ema20 < trend_ema50 and trend_close < trend_ema20:
         short_breakdown = (
             close < support
             and volume_ratio >= CONFIRMED_MIN_VOLUME_RATIO
@@ -475,7 +491,7 @@ def make_message(symbol, signal):
         f"{stage_title}\n\n"
         f"צמד: {symbol}\n"
         f"בורסה: Binance USD-M Futures\n"
-        f"מסגרת זמן: {INTERVAL}\n"
+        f"מסגרת זמן: {INTERVAL} | מגמה מאשרת: 15 דקות\n"
         f"מינוף מתוכנן: x{PLANNED_LEVERAGE:g} | מצב: Isolated\n\n"
         f"מחיר כניסה משוער: {price_text(signal['entry'])}\n"
         f"סטופ לוס: {price_text(signal['stop'])}\n"
@@ -507,7 +523,7 @@ def scan():
     checked = 0
     errors = 0
 
-    print(f"Found {len(candidates)} liquid USDT perpetual Futures pairs")
+    print(f"Found {len(candidates)} liquid USDT perpetual Futures pairs | SHORT alerts only; LONG from Spot")
     print(
         f"Account: ${ACCOUNT_EQUITY_USDT:.2f}, "
         f"risk: {RISK_PERCENT:.2f}%, "
