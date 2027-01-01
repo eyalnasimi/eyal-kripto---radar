@@ -34,62 +34,20 @@ def _validate(rows, label):
 
 
 def _simulate(execution_candles, signal_events, duration_ms, fee_bps, slippage_bps, target_key):
-    """signal_events: sorted tuples (signal_close_ms, signal dict)."""
+    """Enter at the next candle open, then evaluate that candle's full range."""
     fee, slip = fee_bps / 10000.0, slippage_bps / 10000.0
     events = {int(t): s for t, s in signal_events}
-    trades, active, event_index = [], None, 0
+    trades, active = [], None
 
     for i, bar in enumerate(execution_candles):
         ts = int(bar["timestamp"])
-        bar_close = ts + duration_ms
         o, h, l, c = (float(bar[k]) for k in ("open", "high", "low", "close"))
 
-        if active is not None:
-            direction = active["direction"]
-            if direction == "LONG":
-                gap = o <= active["stop"]
-                hit_stop, hit_target = l <= active["stop"], h >= active["target"]
-            else:
-                gap = o >= active["stop"]
-                hit_stop, hit_target = h >= active["stop"], l <= active["target"]
-            if gap or hit_stop or hit_target:
-                if gap:
-                    raw_exit, reason = o, "STOP_GAP"
-                elif hit_stop:
-                    raw_exit, reason = active["stop"], "STOP"
-                else:
-                    raw_exit, reason = active["target"], "TARGET"
-                exit_price = raw_exit * (1 - slip if direction == "LONG" else 1 + slip)
-                gross = ((exit_price - active["entry"]) / active["entry"] if direction == "LONG"
-                         else (active["entry"] - exit_price) / active["entry"])
-                net = gross - 2 * fee
-                risk = abs(active["entry"] - active["stop"]) / active["entry"]
-                trades.append({
-                    **active, "exit_index": i, "exit": exit_price,
-                    "exit_reason": reason, "net_return_pct": net * 100,
-                    "net_r": net / risk if risk else 0.0,
-                })
-                active = None
-            elif i == len(execution_candles) - 1:
-                raw_exit = c
-                exit_price = raw_exit * (1 - slip if direction == "LONG" else 1 + slip)
-                gross = ((exit_price - active["entry"]) / active["entry"] if direction == "LONG"
-                         else (active["entry"] - exit_price) / active["entry"])
-                net = gross - 2 * fee
-                risk = abs(active["entry"] - active["stop"]) / active["entry"]
-                trades.append({
-                    **active, "exit_index": i, "exit": exit_price,
-                    "exit_reason": "END_OF_DATA", "net_return_pct": net * 100,
-                    "net_r": net / risk if risk else 0.0,
-                })
-                active = None
-
-        # Entry at this candle open only for signals confirmed at previous candle close.
+        # A signal timestamp equals the opening timestamp of its next execution bar.
         signal = events.get(ts)
         if active is None and signal is not None:
             direction = signal["direction"]
-            raw_entry = o
-            entry = raw_entry * (1 + slip if direction == "LONG" else 1 - slip)
+            entry = o * (1 + slip if direction == "LONG" else 1 - slip)
             stop, target = float(signal["stop"]), float(signal[target_key])
             valid = stop < entry < target if direction == "LONG" else target < entry < stop
             if valid:
@@ -101,8 +59,43 @@ def _simulate(execution_candles, signal_events, duration_ms, fee_bps, slippage_b
                     "entry": entry, "stop": stop, "target": target,
                     "score": signal.get("score"),
                 }
-    return trades
 
+        # The newly opened position is exposed to the full entry candle range.
+        if active is None:
+            continue
+        direction = active["direction"]
+        if direction == "LONG":
+            gap = o <= active["stop"]
+            hit_stop, hit_target = l <= active["stop"], h >= active["target"]
+        else:
+            gap = o >= active["stop"]
+            hit_stop, hit_target = h >= active["stop"], l <= active["target"]
+
+        if gap or hit_stop or hit_target:
+            if gap:
+                raw_exit, reason = o, "STOP_GAP"
+            elif hit_stop:
+                raw_exit, reason = active["stop"], "STOP"
+            else:
+                raw_exit, reason = active["target"], "TARGET"
+        elif i == len(execution_candles) - 1:
+            raw_exit, reason = c, "END_OF_DATA"
+        else:
+            continue
+
+        exit_price = raw_exit * (1 - slip if direction == "LONG" else 1 + slip)
+        gross = ((exit_price - active["entry"]) / active["entry"] if direction == "LONG"
+                 else (active["entry"] - exit_price) / active["entry"])
+        net = gross - 2 * fee
+        risk = abs(active["entry"] - active["stop"]) / active["entry"]
+        trades.append({
+            **active, "exit_index": i, "exit": exit_price,
+            "exit_reason": reason, "net_return_pct": net * 100,
+            "net_r": net / risk if risk else 0.0,
+        })
+        active = None
+
+    return trades
 
 def _summary(trades):
     if not trades:
