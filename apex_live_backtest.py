@@ -33,6 +33,65 @@ def _validate(rows, label):
             raise ValueError(f"{label}: invalid OHLC values at {ts}")
 
 
+
+def _apply_signal_cooldown(signal_events, cooldown_ms=60 * 60_000, key_mode="spot"):
+    """Apply the live scanner's one-hour notification cooldown to signal events.
+
+    Spot keys are symbol/direction/stage; this single-symbol backtest therefore
+    uses direction/stage. OKX keys are contract/direction; this uses direction.
+    Events suppressed by an active simulated position still consume cooldown,
+    matching the live scanner, which sends alerts independently of open positions.
+    """
+    if cooldown_ms < 0:
+        raise ValueError("cooldown_ms must be non-negative")
+    if key_mode not in ("spot", "okx"):
+        raise ValueError("key_mode must be spot or okx")
+    last_seen = {}
+    accepted, skipped = [], 0
+    for timestamp, signal in sorted(signal_events, key=lambda item: int(item[0])):
+        direction = signal["direction"]
+        key = (direction, signal.get("stage", "CONFIRMED")) if key_mode == "spot" else direction
+        previous = last_seen.get(key)
+        if previous is not None and int(timestamp) - previous < cooldown_ms:
+            skipped += 1
+            continue
+        accepted.append((timestamp, signal))
+        last_seen[key] = int(timestamp)
+    return accepted, skipped
+
+
+def _metric_block(trades):
+    if not trades:
+        return {"trade_count": 0, "win_rate_pct": 0.0, "net_return_pct": 0.0,
+                "expectancy_r": 0.0, "profit_factor": 0.0, "max_drawdown_pct": 0.0}
+    rs = [float(t["net_r"]) for t in trades]
+    wins, losses = [r for r in rs if r > 0], [r for r in rs if r < 0]
+    factor = sum(wins) / abs(sum(losses)) if losses else (None if wins else 0.0)
+    equity = peak = 1.0
+    drawdown = 0.0
+    for trade in trades:
+        equity *= 1 + float(trade["net_return_pct"]) / 100
+        peak = max(peak, equity)
+        drawdown = max(drawdown, (peak - equity) / peak if peak else 0.0)
+    return {
+        "trade_count": len(trades),
+        "win_rate_pct": len(wins) / len(trades) * 100,
+        "net_return_pct": (equity - 1) * 100,
+        "expectancy_r": sum(rs) / len(rs),
+        "profit_factor": factor,
+        "max_drawdown_pct": drawdown * 100,
+    }
+
+
+def _group_metrics(trades, key_fn):
+    groups = {}
+    for trade in trades:
+        key = key_fn(trade)
+        if key is not None:
+            groups.setdefault(str(key), []).append(trade)
+    return {key: _metric_block(items) for key, items in sorted(groups.items())}
+
+
 def _simulate(execution_candles, signal_events, duration_ms, fee_bps, slippage_bps, target_key):
     """Enter at the next candle open, then evaluate that candle's full range."""
     if fee_bps < 0 or slippage_bps < 0:
@@ -63,6 +122,8 @@ def _simulate(execution_candles, signal_events, duration_ms, fee_bps, slippage_b
                     "stage": signal.get("stage", "CONFIRMED"),
                     "entry": entry, "stop": stop, "target": target,
                     "score": signal.get("score"),
+                    "volume_ratio": signal.get("volume_ratio"),
+                    "rsi": signal.get("rsi"),
                 }
 
         # The newly opened position is exposed to the full entry candle range.
@@ -103,28 +164,24 @@ def _simulate(execution_candles, signal_events, duration_ms, fee_bps, slippage_b
     return trades
 
 def _summary(trades):
-    if not trades:
-        return {"trade_count": 0, "win_rate_pct": 0.0, "net_return_pct": 0.0,
-                "expectancy_r": 0.0, "profit_factor": 0.0, "max_drawdown_pct": 0.0}
-    rs = [float(t["net_r"]) for t in trades]
-    wins, losses = [r for r in rs if r > 0], [r for r in rs if r < 0]
-    factor = sum(wins) / abs(sum(losses)) if losses else (None if wins else 0.0)
-    equity = peak = 1.0
-    drawdown = 0.0
-    for trade in trades:
-        equity *= 1 + float(trade["net_return_pct"]) / 100
-        peak = max(peak, equity)
-        drawdown = max(drawdown, (peak - equity) / peak if peak else 0.0)
-    return {
-        "trade_count": len(trades),
-        "win_rate_pct": len(wins) / len(trades) * 100,
-        "net_return_pct": (equity - 1) * 100,
-        "expectancy_r": sum(rs) / len(rs),
-        "profit_factor": factor,
-        "max_drawdown_pct": drawdown * 100,
-        "early_count": sum(t["stage"] == "EARLY" for t in trades),
-        "confirmed_count": sum(t["stage"] == "CONFIRMED" for t in trades),
-    }
+    result = _metric_block(trades)
+    result.update({
+        "by_stage": _group_metrics(trades, lambda t: t.get("stage", "UNKNOWN")),
+        "by_direction": _group_metrics(trades, lambda t: t.get("direction", "UNKNOWN")),
+        "by_score": _group_metrics(
+            trades,
+            lambda t: ("<60" if t.get("score") is not None and t["score"] < 60 else
+                       "60-79" if t.get("score") is not None and t["score"] < 80 else
+                       "80-89" if t.get("score") is not None and t["score"] < 90 else
+                       "90-100" if t.get("score") is not None else None)),
+        "by_volume_ratio": _group_metrics(
+            trades,
+            lambda t: ("<1.2" if t.get("volume_ratio") is not None and t["volume_ratio"] < 1.2 else
+                       "1.2-1.49" if t.get("volume_ratio") is not None and t["volume_ratio"] < 1.5 else
+                       "1.5-1.99" if t.get("volume_ratio") is not None and t["volume_ratio"] < 2.0 else
+                       "2.0+" if t.get("volume_ratio") is not None else None)),
+    })
+    return result
 
 
 def backtest_spot(candles_5m, candles_15m, fee_bps=5.0, slippage_bps=5.0, target_key="target1"):
@@ -146,8 +203,11 @@ def backtest_spot(candles_5m, candles_15m, fee_bps=5.0, slippage_bps=5.0, target
         if signal:
             signal["signal_index"] = i
             events.append((close_ms, signal))
-    trades = _simulate(candles_5m, events, 5 * 60_000, fee_bps, slippage_bps, target_key)
-    return {"market": "BINANCE_SPOT", "target_used": target_key, "trades": trades, "summary": _summary(trades)}
+    filtered_events, cooldown_skipped = _apply_signal_cooldown(events, key_mode="spot")
+    trades = _simulate(candles_5m, filtered_events, 5 * 60_000, fee_bps, slippage_bps, target_key)
+    return {"market": "BINANCE_SPOT", "target_used": target_key, "trades": trades,
+            "signals_generated": len(events), "signals_after_cooldown": len(filtered_events),
+            "signals_skipped_cooldown": cooldown_skipped, "summary": _summary(trades)}
 
 
 def backtest_okx(candles_5m, candles_15m, fee_bps=5.0, slippage_bps=5.0, target_key="target1"):
@@ -166,9 +226,12 @@ def backtest_okx(candles_5m, candles_15m, fee_bps=5.0, slippage_bps=5.0, target_
         if signal:
             signal["signal_index"] = j
             events.append((close_ms, signal))
-    trades = _simulate(candles_15m, events, 15 * 60_000, fee_bps, slippage_bps, target_key)
+    filtered_events, cooldown_skipped = _apply_signal_cooldown(events, key_mode="okx")
+    trades = _simulate(candles_15m, filtered_events, 15 * 60_000, fee_bps, slippage_bps, target_key)
     return {"market": "OKX_SWAP", "target_used": target_key, "funding_cost_included": False,
             "funding_note": "Funding not included: reliable historical funding series not supplied.",
+            "signals_generated": len(events), "signals_after_cooldown": len(filtered_events),
+            "signals_skipped_cooldown": cooldown_skipped,
             "trades": trades, "summary": _summary(trades)}
 
 
