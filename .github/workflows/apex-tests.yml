@@ -6,6 +6,7 @@ on:
       - nasimi-apex-development
     paths:
       - "apex_*.py"
+      - "spot_scanner.py"
       - "tests/**"
       - ".github/workflows/apex-tests.yml"
   pull_request:
