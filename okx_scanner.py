@@ -3,7 +3,9 @@ import os
 import time
 import urllib.request
 import urllib.parse
+import urllib.error
 import concurrent.futures
+import threading
 
 OKX_BASE = "https://www.okx.com"
 BINANCE_SPOT_BASE = "https://data-api.binance.vision"
@@ -11,15 +13,30 @@ TIMEFRAME = "15m"
 MAX_COINS = 40
 STATE_FILE = "okx_state.json"
 COOLDOWN_SECONDS = 3600
+BINANCE_REQUESTS = threading.BoundedSemaphore(2)
 TOKEN = "".join(os.getenv("TELEGRAM_TOKEN", "").split())
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
 
 def request_json(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "EyalCryptoRadar/3.0"})
-    with urllib.request.urlopen(req, timeout=20) as response:
-        data = json.loads(response.read().decode("utf-8"))
-    return data
+    """Fetch JSON with bounded retries for transient exchange rate limits."""
+    for attempt in range(4):
+        req = urllib.request.Request(url, headers={"User-Agent": "EyalCryptoRadar/3.0"})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            retryable = error.code == 429 or 500 <= error.code < 600
+            if not retryable or attempt == 3:
+                raise
+            retry_after = error.headers.get("Retry-After") if error.headers else None
+            try:
+                delay = min(10.0, max(1.0, float(retry_after)))
+            except (TypeError, ValueError):
+                delay = min(8.0, 2.0 ** (attempt + 1))
+            print(f"Exchange HTTP {error.code}; retry {attempt + 1}/3 in {delay:.1f}s")
+            time.sleep(delay)
+    raise RuntimeError("Exchange request failed after retries")
 
 
 def okx(path):
@@ -31,7 +48,9 @@ def okx(path):
 
 def binance_spot_candles(symbol, interval):
     query = urllib.parse.urlencode({"symbol": symbol, "interval": interval, "limit": 100})
-    data = request_json(BINANCE_SPOT_BASE + "/api/v3/klines?" + query)
+    # Limit concurrent Binance context requests to reduce HTTP 429 responses.
+    with BINANCE_REQUESTS:
+        data = request_json(BINANCE_SPOT_BASE + "/api/v3/klines?" + query)
     if not isinstance(data, list) or len(data) < 55:
         raise RuntimeError("Insufficient Binance Spot candles")
     return data[:-1]  # נרות סגורים בלבד
