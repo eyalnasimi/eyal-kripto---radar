@@ -10,6 +10,7 @@ on:
       - "okx_scanner.py"
       - "tests/**"
       - ".github/workflows/apex-tests.yml"
+      - ".github/workflows/apex-download-data.yml"
   pull_request:
     branches:
       - nasimi-apex-development
