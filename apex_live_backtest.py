@@ -130,6 +130,9 @@ def backtest_spot(candles_5m, candles_15m, fee_bps=5.0, slippage_bps=5.0, target
     events, j = [], 0
     for i, c5 in enumerate(candles_5m[:-1]):
         close_ms = _close_time(c5, 5 * 60_000)
+        # The live workflow runs every 15 minutes; do not create extra 5m-only signals.
+        if close_ms % (15 * 60_000) != 0:
+            continue
         while j + 1 < len(candles_15m) and _close_time(candles_15m[j + 1], 15 * 60_000) <= close_ms:
             j += 1
         if _close_time(candles_15m[j], 15 * 60_000) > close_ms:
