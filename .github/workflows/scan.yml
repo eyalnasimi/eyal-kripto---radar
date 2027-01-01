@@ -86,5 +86,6 @@ jobs:
           git add scanner_state.json state.json okx_state.json 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "Update scanner states"
+            git pull --rebase origin main
             git push
           fi
