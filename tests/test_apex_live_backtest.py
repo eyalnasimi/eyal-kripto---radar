@@ -1,6 +1,7 @@
 import unittest
 
-from apex_live_backtest import _simulate, _summary, backtest_spot, backtest_okx
+from apex_live_backtest import (_simulate, _summary, _apply_signal_cooldown,
+                                backtest_spot, backtest_okx)
 
 
 def candle(ts, o=100, h=101, l=99, c=100, v=1000):
@@ -52,6 +53,46 @@ class ExecutionBacktestTests(unittest.TestCase):
     def test_bad_target_is_rejected(self):
         with self.assertRaises(ValueError):
             backtest_spot([], [], target_key="target3")
+
+
+    def test_spot_cooldown_is_per_direction_and_stage(self):
+        early = {"direction": "LONG", "stage": "EARLY"}
+        confirmed = {"direction": "LONG", "stage": "CONFIRMED"}
+        short = {"direction": "SHORT", "stage": "EARLY"}
+        events = [(0, early), (30 * 60_000, early), (30 * 60_000, confirmed),
+                  (30 * 60_000, short), (61 * 60_000, early)]
+        accepted, skipped = _apply_signal_cooldown(events, key_mode="spot")
+        self.assertEqual([ts for ts, _ in accepted], [0, 30 * 60_000, 30 * 60_000, 61 * 60_000])
+        self.assertEqual(skipped, 1)
+
+    def test_okx_cooldown_is_per_direction(self):
+        long1 = {"direction": "LONG", "stage": "EARLY"}
+        long2 = {"direction": "LONG", "stage": "CONFIRMED"}
+        short = {"direction": "SHORT", "stage": "EARLY"}
+        accepted, skipped = _apply_signal_cooldown(
+            [(0, long1), (30 * 60_000, long2), (30 * 60_000, short)],
+            key_mode="okx")
+        self.assertEqual(len(accepted), 2)
+        self.assertEqual(skipped, 1)
+
+    def test_cooldown_invalid_arguments_are_rejected(self):
+        with self.assertRaises(ValueError):
+            _apply_signal_cooldown([], cooldown_ms=-1)
+        with self.assertRaises(ValueError):
+            _apply_signal_cooldown([], key_mode="unknown")
+
+    def test_summary_has_stage_and_direction_breakdowns(self):
+        trades = [
+            {"net_r": 1.0, "net_return_pct": 1.0, "stage": "EARLY", "direction": "LONG",
+             "score": 85, "volume_ratio": 1.6},
+            {"net_r": -1.0, "net_return_pct": -1.0, "stage": "CONFIRMED", "direction": "SHORT",
+             "score": 70, "volume_ratio": 1.3},
+        ]
+        result = _summary(trades)
+        self.assertEqual(result["by_stage"]["EARLY"]["trade_count"], 1)
+        self.assertEqual(result["by_direction"]["SHORT"]["trade_count"], 1)
+        self.assertEqual(result["by_score"]["80-89"]["trade_count"], 1)
+        self.assertEqual(result["by_volume_ratio"]["1.5-1.99"]["trade_count"], 1)
 
 
 if __name__ == "__main__":
