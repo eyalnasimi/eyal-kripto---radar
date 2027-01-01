@@ -99,19 +99,30 @@ def send_telegram(message):
         raise RuntimeError("Telegram send failed: " + str(result))
 
 
-def binance_confirms(base_asset, direction):
-    # Binance Spot is used only as a broad market-direction filter, not as Futures data.
+def classify_binance_trend(trend_15m, trend_1h, direction):
+    """Classify Binance as context only; it never blocks an OKX signal."""
+    if trend_15m is None or trend_1h is None:
+        return "UNAVAILABLE"
+    if "NEUTRAL" in (trend_15m, trend_1h):
+        return "NEUTRAL"
+    if trend_15m == direction and trend_1h == direction:
+        return "CONFIRMS"
+    return "CONFLICTS"
+
+
+def binance_confirmation(base_asset, direction):
+    # Binance Spot is secondary context only; missing data must not block OKX.
     symbol = base_asset + "USDT"
     try:
         trend_15m = trend_direction(binance_spot_candles(symbol, "15m"))
         trend_1h = trend_direction(binance_spot_candles(symbol, "1h"))
+        status = classify_binance_trend(trend_15m, trend_1h, direction)
+        print("Binance context:", symbol, "15m=", trend_15m, "1h=", trend_1h,
+              "wanted=", direction, "status=", status)
+        return status
     except Exception as error:
-        print("Binance confirmation unavailable for", symbol, "=> signal blocked:", error)
-        return False
-    confirmed = trend_15m == direction and trend_1h == direction
-    if not confirmed:
-        print("Blocked by Binance trend:", symbol, "15m=", trend_15m, "1h=", trend_1h, "wanted=", direction)
-    return confirmed
+        print("Binance context unavailable for", symbol, "=> OKX signal retained:", error)
+        return "UNAVAILABLE"
 
 
 def analyze(inst_id):
@@ -163,11 +174,11 @@ def analyze(inst_id):
             stop, target1, target2 = price+1.5*atr_value, price-1.5*atr_value, price-3*atr_value
 
         base_asset = inst_id.split("-")[0]
-        if not binance_confirms(base_asset, direction):
-            return None
+        binance_status = binance_confirmation(base_asset, direction)
 
         return {
             "coin": inst_id, "direction": direction, "price": price,
+            "binance_status": binance_status,
             "stop": stop, "target1": target1, "target2": target2,
             "rsi": strength, "volume": volume_ratio, "score": score,
             "time": candle_time, "okx_5m": trend_5m, "okx_15m": trend_15m
@@ -210,8 +221,9 @@ def main():
             f"🎯 יעד 2: {fmt(signal['target2'])}\n"
             f"💪 ציון טכני: {signal['score']}/100 | RSI: {signal['rsi']:.1f}\n"
             f"📊 מחזור: פי {signal['volume']:.2f} מהממוצע\n"
-            "✅ אימות מגמה: OKX 5m + 15m וגם Binance Spot 15m + 1h\n"
-            "⚖️ נתוני OKX SWAP; Binance Spot משמש מסנן מגמה בלבד.\n"
+            f"🔎 Binance Spot: {signal['binance_status']} (מידע משלים בלבד)\n"
+            "✅ מגמת האיתות נקבעת לפי OKX 5m + 15m.\n"
+            "⚖️ Binance Spot אינו חוסם איתותי OKX.\n"
             "⚠️ איתות טכני בלבד – אין פתיחת עסקאות אוטומטית."
         )
         send_telegram(message)
