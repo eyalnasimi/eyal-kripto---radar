@@ -12,6 +12,7 @@ import json
 import time
 import urllib.parse
 import urllib.request
+import urllib.error
 from datetime import datetime, timezone
 
 
@@ -19,14 +20,38 @@ BINANCE = "https://data-api.binance.vision"
 OKX = "https://www.okx.com"
 
 
-def _get_json(url, opener=None, pause=0.15):
+def _get_json(url, opener=None, pause=0.15, max_attempts=4):
+    """Fetch public market data with bounded retries for transient API/network errors."""
+    if max_attempts < 1:
+        raise ValueError("max_attempts must be at least 1")
     open_url = opener or urllib.request.urlopen
     request = urllib.request.Request(url, headers={"User-Agent": "NASIMI-APEX-Research/1.0"})
-    with open_url(request, timeout=25) as response:
-        payload = json.loads(response.read().decode("utf-8"))
-    if pause:
-        time.sleep(pause)
-    return payload
+    for attempt in range(max_attempts):
+        try:
+            with open_url(request, timeout=25) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            retryable = error.code == 429 or 500 <= error.code < 600
+            if not retryable or attempt == max_attempts - 1:
+                raise
+            retry_after = error.headers.get("Retry-After") if error.headers else None
+            try:
+                delay = min(10.0, max(1.0, float(retry_after)))
+            except (TypeError, ValueError):
+                delay = min(8.0, 2.0 ** (attempt + 1))
+            print(f"Research API HTTP {error.code}; retry {attempt + 1}/{max_attempts - 1} in {delay:.1f}s")
+            time.sleep(delay)
+        except (urllib.error.URLError, TimeoutError, OSError):
+            if attempt == max_attempts - 1:
+                raise
+            delay = min(8.0, 2.0 ** (attempt + 1))
+            print(f"Research API network error; retry {attempt + 1}/{max_attempts - 1} in {delay:.1f}s")
+            time.sleep(delay)
+        else:
+            if pause:
+                time.sleep(pause)
+            return payload
+    raise RuntimeError("Research API request failed after retries")
 
 
 def _utc_ms_days(days, now_ms=None):
