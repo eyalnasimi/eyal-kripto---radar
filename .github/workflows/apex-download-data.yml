@@ -1,20 +1,20 @@
-name: NASIMI APEX - 90-Day Research and Backtest
+name: NASIMI APEX - Multi-Asset 90-Day Research
 
 on:
   workflow_dispatch:
     inputs:
       exchange:
-        description: "Exchange data source"
+        description: "Data source: Binance Spot or OKX SWAP"
         required: true
         type: choice
         options:
           - binance
           - okx
-      symbol:
-        description: "BTCUSDT for Binance or BTC-USDT-SWAP for OKX"
+      symbols:
+        description: "Comma-separated assets: BTCUSDT,ETHUSDT,SOLUSDT,BNBUSDT,XRPUSDT (OKX accepts BTC,ETH,SOL,BNB,XRP)"
         required: true
         type: string
-        default: "BTCUSDT"
+        default: "BTCUSDT,ETHUSDT,SOLUSDT,BNBUSDT,XRPUSDT"
       days:
         description: "History window in days"
         required: true
@@ -44,7 +44,7 @@ permissions:
 jobs:
   research-and-backtest:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - name: Checkout development branch
         uses: actions/checkout@v4
@@ -56,43 +56,83 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Download both closed-candle timeframes
+      - name: Download and backtest each asset
         env:
           EXCHANGE: ${{ inputs.exchange }}
-          SYMBOL: ${{ inputs.symbol }}
+          SYMBOLS_INPUT: ${{ inputs.symbols }}
           DAYS: ${{ inputs.days }}
-        run: |
-          set -euo pipefail
-          mkdir -p research-data
-          python apex_data_downloader.py --exchange "$EXCHANGE" --symbol "$SYMBOL" --timeframe 5m --days "$DAYS" --output research-data/5m.csv
-          python apex_data_downloader.py --exchange "$EXCHANGE" --symbol "$SYMBOL" --timeframe 15m --days "$DAYS" --output research-data/15m.csv
-
-      - name: Run historical backtest with costs
-        env:
-          EXCHANGE: ${{ inputs.exchange }}
           FEE_BPS: ${{ inputs.fee_bps }}
           SLIPPAGE_BPS: ${{ inputs.slippage_bps }}
           TARGET: ${{ inputs.target }}
         run: |
           set -euo pipefail
-          if [ "$EXCHANGE" = "binance" ]; then
-            MARKET="spot"
-          else
-            MARKET="okx"
-          fi
-          python apex_live_backtest.py \
-            --market "$MARKET" \
-            --5m research-data/5m.csv \
-            --15m research-data/15m.csv \
-            --fee-bps "$FEE_BPS" \
-            --slippage-bps "$SLIPPAGE_BPS" \
-            --target "$TARGET" \
-            --output research-data/backtest-results.json
+          mkdir -p research-data
+          IFS=',' read -ra SYMBOLS <<< "$SYMBOLS_INPUT"
+          COUNT=0
 
-      - name: Upload candles and backtest report
+          for RAW_SYMBOL in "${SYMBOLS[@]}"; do
+            SYMBOL="$(printf '%s' "$RAW_SYMBOL" | tr -d '[:space:]')"
+            if [ -z "$SYMBOL" ]; then
+              continue
+            fi
+
+            if [ "$EXCHANGE" = "okx" ] && [[ "$SYMBOL" != *"-"* ]]; then
+              SYMBOL="${SYMBOL}-USDT-SWAP"
+            fi
+
+            SAFE_SYMBOL="$(printf '%s' "$SYMBOL" | tr '/:' '__')"
+            OUT_DIR="research-data/$SAFE_SYMBOL"
+            mkdir -p "$OUT_DIR"
+            echo "===== Research: $EXCHANGE $SYMBOL | $DAYS days ====="
+
+            python apex_data_downloader.py --exchange "$EXCHANGE" --symbol "$SYMBOL" --timeframe 5m --days "$DAYS" --output "$OUT_DIR/5m.csv"
+            python apex_data_downloader.py --exchange "$EXCHANGE" --symbol "$SYMBOL" --timeframe 15m --days "$DAYS" --output "$OUT_DIR/15m.csv"
+
+            if [ "$EXCHANGE" = "binance" ]; then
+              MARKET="spot"
+            else
+              MARKET="okx"
+            fi
+
+            python apex_live_backtest.py \
+              --market "$MARKET" \
+              --5m "$OUT_DIR/5m.csv" \
+              --15m "$OUT_DIR/15m.csv" \
+              --fee-bps "$FEE_BPS" \
+              --slippage-bps "$SLIPPAGE_BPS" \
+              --target "$TARGET" \
+              --output "$OUT_DIR/backtest-results.json"
+
+            COUNT=$((COUNT + 1))
+          done
+
+          if [ "$COUNT" -eq 0 ]; then
+            echo "No valid symbols were supplied."
+            exit 1
+          fi
+
+          python - <<'PY'
+          import csv, glob, json, os
+          files = sorted(glob.glob("research-data/*/backtest-results.json"))
+          with open("research-data/summary.csv", "w", newline="", encoding="utf-8") as handle:
+              writer = csv.writer(handle)
+              writer.writerow(["symbol", "trade_count", "win_rate_pct", "net_return_pct",
+                               "expectancy_r", "profit_factor", "max_drawdown_pct"])
+              for path in files:
+                  with open(path, encoding="utf-8") as source:
+                      report = json.load(source)
+                  s = report.get("summary", {})
+                  writer.writerow([os.path.basename(os.path.dirname(path)),
+                                   s.get("trade_count"), s.get("win_rate_pct"),
+                                   s.get("net_return_pct"), s.get("expectancy_r"),
+                                   s.get("profit_factor"), s.get("max_drawdown_pct")])
+          print("Created multi-asset summary for", len(files), "assets")
+          PY
+
+      - name: Upload candles and backtest reports
         uses: actions/upload-artifact@v4
         with:
-          name: nasimi-apex-${{ inputs.exchange }}-${{ inputs.symbol }}-${{ inputs.days }}d
+          name: nasimi-apex-${{ inputs.exchange }}-${{ inputs.days }}d-multi-asset
           path: research-data/
           if-no-files-found: error
           retention-days: 14
