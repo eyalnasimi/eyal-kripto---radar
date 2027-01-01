@@ -121,17 +121,17 @@ def main():
             key=t["symbol"]+"|LONG|"+s["stage"]
             if time.time()-float(state.get(key,0))<COOLDOWN: continue
             stage="פריצה מאושרת בנר סגור" if s["stage"]=="CONFIRMED" else "איתות מוקדם – התקרבות להתנגדות"
-            msg=("🚨 EYAL CRYPTO RADAR – BINANCE SPOT\\n"
-                 "━━━━━━━━━━━━━━\\n"
-                 f"🪙 צמד: {t['symbol']}\\n📊 כיוון: LONG – קנייה בשוק Spot\\n"
-                 f"📍 מצב: {stage}\\n🕒 מגמה מאשרת: 15 דקות\\n💰 מחיר כניסה משוער: {fmt(s['entry'])}\\n"
-                 f"🛑 סטופ לוס: {fmt(s['stop'])}\\n🎯 יעד 1 (1:2): {fmt(s['tp1'])}\\n"
-                 f"🎯 יעד 2 (1:3): {fmt(s['tp2'])}\\n💪 ציון טכני: {s['score']}/100\\n"
-                 f"📈 RSI: {s['rsi']:.1f}\\n📊 מחזור: פי {s['volume']:.2f} מהממוצע\\n"
-                 f"📍 התנגדות למעקב: {fmt(s['resistance'])}\\n"
-                 "⚖️ איתות Spot ללא מינוף | אין פתיחת עסקאות אוטומטית\\n"
-                 "🔎 אפשר לבחון גם LONG ב-Binance Futures במינוף X10, אך איתות זה מבוסס Spot בלבד ואינו אישור כניסה לחוזים.\\n"
-                 "לפני כניסה ב-Futures יש לוודא שהחוזה זמין ושמגמת 5 ו-15 דקות בחוזים תומכת ב-LONG.\\n"
+            msg=("🚨 EYAL CRYPTO RADAR – BINANCE SPOT\n"
+                 "━━━━━━━━━━━━━━\n"
+                 f"🪙 צמד: {t['symbol']}\n📊 כיוון: LONG – קנייה בשוק Spot\n"
+                 f"📍 מצב: {stage}\n🕒 מגמה מאשרת: 15 דקות\n💰 מחיר כניסה משוער: {fmt(s['entry'])}\n"
+                 f"🛑 סטופ לוס: {fmt(s['stop'])}\n🎯 יעד 1 (1:2): {fmt(s['tp1'])}\n"
+                 f"🎯 יעד 2 (1:3): {fmt(s['tp2'])}\n💪 ציון טכני: {s['score']}/100\n"
+                 f"📈 RSI: {s['rsi']:.1f}\n📊 מחזור: פי {s['volume']:.2f} מהממוצע\n"
+                 f"📍 התנגדות למעקב: {fmt(s['resistance'])}\n"
+                 "⚖️ איתות Spot ללא מינוף | אין פתיחת עסקאות אוטומטית\n"
+                 "🔎 אפשר לבחון גם LONG ב-Binance Futures במינוף X10, אך איתות זה מבוסס Spot בלבד ואינו אישור כניסה לחוזים.\n"
+                 "לפני כניסה ב-Futures יש לוודא שהחוזה זמין ושמגמת 5 ו-15 דקות בחוזים תומכת ב-LONG.\n"
                  "⚠️ מינוף X10 מגדיל גם הפסדים ועלול להביא לחיסול הפוזיציה. יש לבדוק מחיר, נזילות, סטופ ומרחק חיסול.")
             send(msg); state[key]=time.time()
             with open(STATE_FILE,"w",encoding="utf-8") as f: json.dump(state,f,ensure_ascii=False)
