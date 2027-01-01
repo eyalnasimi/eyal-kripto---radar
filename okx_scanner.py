@@ -1,298 +1,226 @@
 import json
 import os
+import time
 import urllib.request
 import urllib.parse
 import concurrent.futures
 
-BASE_URL = "https://www.okx.com"
+OKX_BASE = "https://www.okx.com"
+BINANCE_SPOT_BASE = "https://data-api.binance.vision"
 TIMEFRAME = "15m"
 MAX_COINS = 40
-STATE_FILE = "scanner_state.json"
+STATE_FILE = "okx_state.json"
+COOLDOWN_SECONDS = 3600
+TOKEN = "".join(os.getenv("TELEGRAM_TOKEN", "").split())
+CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 
 
-def get_data(path):
-    request = urllib.request.Request(
-        BASE_URL + path,
-        headers={"User-Agent": "EyalCryptoRadar/2.0"}
-    )
-    with urllib.request.urlopen(request, timeout=20) as response:
-        return json.loads(response.read().decode("utf-8"))
+def request_json(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "EyalCryptoRadar/3.0"})
+    with urllib.request.urlopen(req, timeout=20) as response:
+        data = json.loads(response.read().decode("utf-8"))
+    return data
+
+
+def okx(path):
+    data = request_json(OKX_BASE + path)
+    if data.get("code") != "0":
+        raise RuntimeError("OKX API error: " + str(data.get("msg")))
+    return data.get("data", [])
+
+
+def binance_spot_candles(symbol, interval):
+    query = urllib.parse.urlencode({"symbol": symbol, "interval": interval, "limit": 100})
+    data = request_json(BINANCE_SPOT_BASE + "/api/v3/klines?" + query)
+    if not isinstance(data, list) or len(data) < 55:
+        raise RuntimeError("Insufficient Binance Spot candles")
+    return data[:-1]  # נרות סגורים בלבד
+
+
+def okx_candles(inst_id, bar):
+    query = urllib.parse.urlencode({"instId": inst_id, "bar": bar, "limit": 100})
+    data = okx("/api/v5/market/candles?" + query)
+    candles = [c for c in reversed(data) if len(c) > 8 and c[8] == "1"]
+    if len(candles) < 55:
+        raise RuntimeError("Insufficient closed OKX candles: " + bar)
+    return candles
 
 
 def ema(values, period):
     if len(values) < period:
         return None
+    value = sum(values[:period]) / period
+    alpha = 2 / (period + 1)
+    for item in values[period:]:
+        value += alpha * (item - value)
+    return value
 
-    result = sum(values[:period]) / period
-    multiplier = 2 / (period + 1)
 
-    for value in values[period:]:
-        result = (value - result) * multiplier + result
+def trend_direction(candles):
+    closes = [float(c[4]) for c in candles]
+    e20, e50 = ema(closes[-60:], 20), ema(closes[-60:], 50)
+    if e20 is None or e50 is None:
+        return "NEUTRAL"
+    if e20 > e50 and closes[-1] > e20:
+        return "LONG"
+    if e20 < e50 and closes[-1] < e20:
+        return "SHORT"
+    return "NEUTRAL"
 
-    return result
+
+def rsi(values, period=14):
+    changes = [values[i] - values[i-1] for i in range(len(values)-period, len(values))]
+    gains = sum(max(x, 0) for x in changes) / period
+    losses = sum(max(-x, 0) for x in changes) / period
+    return 100.0 if losses == 0 else 100 - 100 / (1 + gains / losses)
 
 
 def load_state():
     try:
-        with open(STATE_FILE, "r", encoding="utf-8") as file:
-            return json.load(file)
-    except (FileNotFoundError, json.JSONDecodeError):
+        with open(STATE_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
         return {}
 
 
 def save_state(state):
-    with open(STATE_FILE, "w", encoding="utf-8") as file:
-        json.dump(state, file, ensure_ascii=False, indent=2)
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False, indent=2)
 
 
 def send_telegram(message):
-    token = os.environ.get("TELEGRAM_TOKEN")
-    chat_id = os.environ.get("TELEGRAM_CHAT_ID")
-
-    if not token or not chat_id:
+    if not TOKEN or not CHAT_ID:
         raise RuntimeError("Telegram secrets are missing")
-
-    url = f"https://api.telegram.org/bot{token}/sendMessage"
-
-    payload = urllib.parse.urlencode({
-        "chat_id": chat_id,
-        "text": message,
-        "parse_mode": "HTML"
-    }).encode("utf-8")
-
-    request = urllib.request.Request(url, data=payload)
-
-    with urllib.request.urlopen(request, timeout=20) as response:
+    payload = urllib.parse.urlencode({"chat_id": CHAT_ID, "text": message}).encode()
+    req = urllib.request.Request("https://api.telegram.org/bot" + TOKEN + "/sendMessage", data=payload)
+    with urllib.request.urlopen(req, timeout=20) as response:
         result = json.loads(response.read().decode("utf-8"))
-
     if not result.get("ok"):
-        raise RuntimeError("Telegram message failed")
+        raise RuntimeError("Telegram send failed: " + str(result))
+
+
+def binance_confirms(base_asset, direction):
+    # Binance Spot is used only as a broad market-direction filter, not as Futures data.
+    symbol = base_asset + "USDT"
+    try:
+        trend_15m = trend_direction(binance_spot_candles(symbol, "15m"))
+        trend_1h = trend_direction(binance_spot_candles(symbol, "1h"))
+    except Exception as error:
+        print("Binance confirmation unavailable for", symbol, "=> signal blocked:", error)
+        return False
+    confirmed = trend_15m == direction and trend_1h == direction
+    if not confirmed:
+        print("Blocked by Binance trend:", symbol, "15m=", trend_15m, "1h=", trend_1h, "wanted=", direction)
+    return confirmed
 
 
 def analyze(inst_id):
     try:
-        result = get_data(
-            f"/api/v5/market/candles?instId={inst_id}&bar={TIMEFRAME}&limit=100"
-        )
-
-        raw_candles = result.get("data", [])
-
-        # שימוש בנרות סגורים בלבד
-        candles = [
-            candle for candle in reversed(raw_candles)
-            if len(candle) > 8 and candle[8] == "1"
-        ]
-
-        if len(candles) < 50:
+        # OKX contract direction must agree on both 5m and 15m.
+        candles = okx_candles(inst_id, TIMEFRAME)
+        trend_5m = trend_direction(okx_candles(inst_id, "5m"))
+        trend_15m = trend_direction(candles)
+        if trend_5m != trend_15m or trend_5m == "NEUTRAL":
             return None
 
         closes = [float(c[4]) for c in candles]
         highs = [float(c[2]) for c in candles]
         lows = [float(c[3]) for c in candles]
         volumes = [float(c[5]) for c in candles]
-
         price = closes[-1]
         candle_time = candles[-1][0]
 
-        # Bollinger Bands
         middle = sum(closes[-20:]) / 20
-
-        variance = sum(
-            (value - middle) ** 2 for value in closes[-20:]
-        ) / 20
-
+        variance = sum((v-middle)**2 for v in closes[-20:]) / 20
         deviation = variance ** 0.5
-        upper = middle + 2 * deviation
-        lower = middle - 2 * deviation
+        upper, lower = middle + 2*deviation, middle - 2*deviation
+        strength = rsi(closes)
+        macd_now = ema(closes[-35:], 12) - ema(closes[-35:], 26)
+        macd_prev = ema(closes[-36:-1], 12) - ema(closes[-36:-1], 26)
+        avg_volume = sum(volumes[-21:-1]) / 20
+        volume_ratio = volumes[-1] / avg_volume if avg_volume > 0 else 0
 
-        if upper <= middle or middle <= lower:
-            return None
-
-        # RSI
-        changes = [
-            closes[i] - closes[i - 1]
-            for i in range(len(closes) - 14, len(closes))
-        ]
-
-        gains = [max(change, 0) for change in changes]
-        losses = [max(-change, 0) for change in changes]
-
-        avg_gain = sum(gains) / 14
-        avg_loss = sum(losses) / 14
-
-        rsi = (
-            100 if avg_loss == 0
-            else 100 - (100 / (1 + avg_gain / avg_loss))
-        )
-
-        # MACD momentum
-        macd_now = (
-            ema(closes[-35:], 12) - ema(closes[-35:], 26)
-        )
-
-        macd_previous = (
-            ema(closes[-36:-1], 12) -
-            ema(closes[-36:-1], 26)
-        )
-
-        # Volume comparison
-        average_volume = sum(volumes[-21:-1]) / 20
-
-        volume_ratio = (
-            volumes[-1] / average_volume
-            if average_volume > 0 else 0
-        )
-
-        # ATR volatility calculation
         true_ranges = []
-
-        for i in range(-14, 0):
-            previous_close = closes[i - 1]
-
-            true_ranges.append(max(
-                highs[i] - lows[i],
-                abs(highs[i] - previous_close),
-                abs(lows[i] - previous_close)
-            ))
-
-        atr = sum(true_ranges) / len(true_ranges)
-
-        if atr <= 0:
+        for i in range(len(candles)-14, len(candles)):
+            prev_close = closes[i-1]
+            true_ranges.append(max(highs[i]-lows[i], abs(highs[i]-prev_close), abs(lows[i]-prev_close)))
+        atr_value = sum(true_ranges) / len(true_ranges)
+        if atr_value <= 0:
             return None
 
-        # LONG setup: approaching upper Bollinger Band
-        long_setup = (
-            price > middle
-            and price < upper
-            and price >= middle + 0.65 * (upper - middle)
-        )
+        direction = trend_15m
+        if direction == "LONG":
+            setup = price > middle and price < upper and price >= middle + 0.65*(upper-middle)
+            score = 40 + (20 if 50 <= strength <= 70 else 0) + (20 if macd_now > macd_prev else 0) + (20 if volume_ratio >= 1.2 else 0)
+            if not setup or score < 80:
+                return None
+            stop, target1, target2 = price-1.5*atr_value, price+1.5*atr_value, price+3*atr_value
+        else:
+            setup = price < middle and price > lower and price <= middle - 0.65*(middle-lower)
+            score = 40 + (20 if 30 <= strength <= 50 else 0) + (20 if macd_now < macd_prev else 0) + (20 if volume_ratio >= 1.2 else 0)
+            if not setup or score < 80:
+                return None
+            stop, target1, target2 = price+1.5*atr_value, price-1.5*atr_value, price-3*atr_value
 
-        # SHORT setup: approaching lower Bollinger Band
-        short_setup = (
-            price < middle
-            and price > lower
-            and price <= middle - 0.65 * (middle - lower)
-        )
+        base_asset = inst_id.split("-")[0]
+        if not binance_confirms(base_asset, direction):
+            return None
 
-        if long_setup:
-            score = 40
-            score += 20 if 50 <= rsi <= 70 else 0
-            score += 20 if macd_now > macd_previous else 0
-            score += 20 if volume_ratio >= 1.2 else 0
-
-            if score >= 80:
-                return {
-                    "coin": inst_id,
-                    "direction": "LONG",
-                    "price": price,
-                    "stop": price - 1.5 * atr,
-                    "target1": price + 1.5 * atr,
-                    "target2": price + 3 * atr,
-                    "rsi": rsi,
-                    "volume": volume_ratio,
-                    "score": score,
-                    "time": candle_time
-                }
-
-        if short_setup:
-            score = 40
-            score += 20 if 30 <= rsi <= 50 else 0
-            score += 20 if macd_now < macd_previous else 0
-            score += 20 if volume_ratio >= 1.2 else 0
-
-            if score >= 80:
-                return {
-                    "coin": inst_id,
-                    "direction": "SHORT",
-                    "price": price,
-                    "stop": price + 1.5 * atr,
-                    "target1": price - 1.5 * atr,
-                    "target2": price - 3 * atr,
-                    "rsi": rsi,
-                    "volume": volume_ratio,
-                    "score": score,
-                    "time": candle_time
-                }
-
+        return {
+            "coin": inst_id, "direction": direction, "price": price,
+            "stop": stop, "target1": target1, "target2": target2,
+            "rsi": strength, "volume": volume_ratio, "score": score,
+            "time": candle_time, "okx_5m": trend_5m, "okx_15m": trend_15m
+        }
     except Exception as error:
-        print("Error:", inst_id, error)
+        print("Analysis error:", inst_id, error)
+        return None
 
-    return None
 
-
-def format_price(price):
-    return f"{price:.8g}"
+def fmt(value):
+    return f"{value:.8g}"
 
 
 def main():
-    print("EYAL CRYPTO RADAR - STARTING")
-
+    print("EYAL CRYPTO RADAR - OKX SWAP + BINANCE SPOT TREND FILTER")
     state = load_state()
-
-    result = get_data(
-        "/api/v5/market/tickers?instType=SWAP"
-    )
-
-    tickers = [
-        item for item in result.get("data", [])
-        if item.get("instId", "").endswith("-USDT-SWAP")
-    ]
-
-    tickers.sort(
-        key=lambda item: float(item.get("volCcy24h") or 0),
-        reverse=True
-    )
-
+    tickers = [x for x in okx("/api/v5/market/tickers?instType=SWAP")
+               if x.get("instId", "").endswith("-USDT-SWAP")]
+    tickers.sort(key=lambda x: float(x.get("volCcy24h") or 0), reverse=True)
     selected = tickers[:MAX_COINS]
+    print("OKX USDT swaps selected:", len(selected))
 
-    print("Coins selected:", len(selected))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+        signals = [x for x in pool.map(analyze, [t["instId"] for t in selected]) if x]
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
-        results = executor.map(
-            analyze,
-            [item["instId"] for item in selected]
-        )
-
-    signals = [signal for signal in results if signal]
-
-    sent_count = 0
-
+    sent = 0
     for signal in signals:
         key = signal["coin"] + "|" + signal["direction"]
-
-        if state.get(key) == signal["time"]:
-            print("Already sent:", key)
+        last_sent = float(state.get(key, 0))
+        if time.time() - last_sent < COOLDOWN_SECONDS:
             continue
-
         message = (
-            "🚨 <b>EYAL CRYPTO RADAR</b>\n"
+            "🚨 EYAL CRYPTO RADAR – OKX SWAP\n"
             "━━━━━━━━━━━━━━\n"
-            f"🪙 מטבע: <b>{signal['coin']}</b>\n"
-            f"📊 כיוון: <b>{signal['direction']}</b>\n"
-            f"💰 מחיר כניסה משוער: {format_price(signal['price'])}\n"
-            f"🛑 סטופ לוס: {format_price(signal['stop'])}\n"
-            f"🎯 יעד רווח 1: {format_price(signal['target1'])}\n"
-            f"🎯 יעד רווח 2: {format_price(signal['target2'])}\n"
-            f"💪 עוצמת איתות: {signal['score']}%\n"
-            f"📈 RSI: {signal['rsi']:.1f}\n"
-            f"📊 מחזור מסחר: {signal['volume']:.2f}x\n"
-            "⚖️ מינוף: לא נקבע אוטומטית\n"
-            "━━━━━━━━━━━━━━\n"
-            "⚠️ איתות טכני בלבד – אינו מבטיח פריצה."
+            f"🪙 חוזה: {signal['coin']}\n"
+            f"📊 כיוון: {signal['direction']}\n"
+            f"💰 מחיר כניסה משוער: {fmt(signal['price'])}\n"
+            f"🛑 סטופ לוס: {fmt(signal['stop'])}\n"
+            f"🎯 יעד 1: {fmt(signal['target1'])}\n"
+            f"🎯 יעד 2: {fmt(signal['target2'])}\n"
+            f"💪 ציון טכני: {signal['score']}/100 | RSI: {signal['rsi']:.1f}\n"
+            f"📊 מחזור: פי {signal['volume']:.2f} מהממוצע\n"
+            "✅ אימות מגמה: OKX 5m + 15m וגם Binance Spot 15m + 1h\n"
+            "⚖️ נתוני OKX SWAP; Binance Spot משמש מסנן מגמה בלבד.\n"
+            "⚠️ איתות טכני בלבד – אין פתיחת עסקאות אוטומטית."
         )
-
         send_telegram(message)
-
-        state[key] = signal["time"]
+        state[key] = time.time()
         save_state(state)
-
-        sent_count += 1
-
+        sent += 1
         print("Telegram signal sent:", key)
 
-    print("SCAN FINISHED")
-    print("Signals found:", len(signals))
-    print("New alerts sent:", sent_count)
+    print("OKX scan complete | signals:", len(signals), "| sent:", sent)
 
 
 if __name__ == "__main__":
