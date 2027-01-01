@@ -26,7 +26,7 @@ class OKXSignalIntegrationTests(unittest.TestCase):
     def make_candles():
         candles = []
         for i in range(100):
-            close = 100.1 if i == 99 else (99.9 if i % 2 == 0 else 100.1)
+            close = 100.19 if i == 99 else (99.9 if i % 2 == 0 else 100.1)
             candles.append([
                 str(i), str(close + 0.15), str(close + 0.2),
                 str(close - 0.2), str(close), "2" if i == 99 else "1",
