@@ -92,10 +92,12 @@ def _group_metrics(trades, key_fn):
     return {key: _metric_block(items) for key, items in sorted(groups.items())}
 
 
-def _simulate(execution_candles, signal_events, duration_ms, fee_bps, slippage_bps, target_key):
+def _simulate(execution_candles, signal_events, duration_ms, fee_bps, slippage_bps, target_key, target_anchor="signal"):
     """Enter at the next candle open, then evaluate that candle's full range."""
     if fee_bps < 0 or slippage_bps < 0:
         raise ValueError("fees and slippage must be non-negative")
+    if target_anchor not in ("signal", "fill"):
+        raise ValueError("target_anchor must be signal or fill")
     fee, slip = fee_bps / 10000.0, slippage_bps / 10000.0
     event_times = [int(t) for t, _ in signal_events]
     if len(event_times) != len(set(event_times)):
@@ -113,15 +115,17 @@ def _simulate(execution_candles, signal_events, duration_ms, fee_bps, slippage_b
             direction = signal["direction"]
             entry = o * (1 + slip if direction == "LONG" else 1 - slip)
             stop = float(signal["stop"])
-            # Re-anchor the target to the actual simulated fill, not the prior
-            # signal candle close. The stop remains the technical invalidation
-            # level; target1/target2 therefore represent exactly 2R/3R from fill.
             valid = stop < entry if direction == "LONG" else stop > entry
             if valid:
-                risk = abs(entry - stop)
-                reward_multiple = 2.0 if target_key == "target1" else 3.0
-                target = (entry + reward_multiple * risk if direction == "LONG"
-                          else entry - reward_multiple * risk)
+                if target_anchor == "fill":
+                    # Preserve the selected R multiple from the simulated fill.
+                    risk = abs(entry - stop)
+                    reward_multiple = 2.0 if target_key == "target1" else 3.0
+                    target = (entry + reward_multiple * risk if direction == "LONG"
+                              else entry - reward_multiple * risk)
+                else:
+                    # Match the live alert: stop and target remain fixed from signal close.
+                    target = float(signal[target_key])
                 active = {
                     "signal_timestamp": signal.get("signal_timestamp"),
                     "signal_index": signal.get("signal_index"),
@@ -191,7 +195,7 @@ def _summary(trades):
     return result
 
 
-def backtest_spot(candles_5m, candles_15m, fee_bps=5.0, slippage_bps=5.0, target_key="target1"):
+def backtest_spot(candles_5m, candles_15m, fee_bps=5.0, slippage_bps=5.0, target_key="target1", target_anchor="signal"):
     _validate(candles_5m, "Binance 5m")
     _validate(candles_15m, "Binance 15m")
     if target_key not in ("target1", "target2"):
@@ -211,13 +215,13 @@ def backtest_spot(candles_5m, candles_15m, fee_bps=5.0, slippage_bps=5.0, target
             signal["signal_index"] = i
             events.append((close_ms, signal))
     filtered_events, cooldown_skipped = _apply_signal_cooldown(events, key_mode="spot")
-    trades = _simulate(candles_5m, filtered_events, 5 * 60_000, fee_bps, slippage_bps, target_key)
-    return {"market": "BINANCE_SPOT", "target_used": target_key, "trades": trades,
+    trades = _simulate(candles_5m, filtered_events, 5 * 60_000, fee_bps, slippage_bps, target_key, target_anchor)
+    return {"market": "BINANCE_SPOT", "target_used": target_key, "target_anchor": target_anchor, "trades": trades,
             "signals_generated": len(events), "signals_after_cooldown": len(filtered_events),
             "signals_skipped_cooldown": cooldown_skipped, "summary": _summary(trades)}
 
 
-def backtest_okx(candles_5m, candles_15m, fee_bps=5.0, slippage_bps=5.0, target_key="target1"):
+def backtest_okx(candles_5m, candles_15m, fee_bps=5.0, slippage_bps=5.0, target_key="target1", target_anchor="signal"):
     _validate(candles_5m, "OKX 5m")
     _validate(candles_15m, "OKX 15m")
     if target_key not in ("target1", "target2"):
@@ -234,8 +238,8 @@ def backtest_okx(candles_5m, candles_15m, fee_bps=5.0, slippage_bps=5.0, target_
             signal["signal_index"] = j
             events.append((close_ms, signal))
     filtered_events, cooldown_skipped = _apply_signal_cooldown(events, key_mode="okx")
-    trades = _simulate(candles_15m, filtered_events, 15 * 60_000, fee_bps, slippage_bps, target_key)
-    return {"market": "OKX_SWAP", "target_used": target_key, "funding_cost_included": False,
+    trades = _simulate(candles_15m, filtered_events, 15 * 60_000, fee_bps, slippage_bps, target_key, target_anchor)
+    return {"market": "OKX_SWAP", "target_used": target_key, "target_anchor": target_anchor, "funding_cost_included": False,
             "funding_note": "Funding not included: reliable historical funding series not supplied.",
             "signals_generated": len(events), "signals_after_cooldown": len(filtered_events),
             "signals_skipped_cooldown": cooldown_skipped,
@@ -261,13 +265,15 @@ def main():
     parser.add_argument("--fee-bps", type=float, default=5.0)
     parser.add_argument("--slippage-bps", type=float, default=5.0)
     parser.add_argument("--target", choices=("target1", "target2"), default="target1")
+    parser.add_argument("--target-anchor", choices=("signal", "fill"), default="signal",
+                        help="signal matches fixed live-alert levels; fill recalculates target from actual simulated entry")
     parser.add_argument("--output", default="apex_live_backtest.json")
     args = parser.parse_args()
     if args.fee_bps < 0 or args.slippage_bps < 0:
         parser.error("fees and slippage must be non-negative")
     five, fifteen = load_candles(args.five), load_candles(args.fifteen)
     result = (backtest_spot if args.market == "spot" else backtest_okx)(
-        five, fifteen, args.fee_bps, args.slippage_bps, args.target)
+        five, fifteen, args.fee_bps, args.slippage_bps, args.target, args.target_anchor)
     Path(args.output).write_text(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False),
                                  encoding="utf-8")
     print(json.dumps(result["summary"], ensure_ascii=False, allow_nan=False))
