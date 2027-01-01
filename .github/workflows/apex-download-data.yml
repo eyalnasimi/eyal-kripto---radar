@@ -1,4 +1,4 @@
-name: NASIMI APEX - Download Research Candles
+name: NASIMI APEX - 90-Day Research and Backtest
 
 on:
   workflow_dispatch:
@@ -14,52 +14,85 @@ on:
         description: "BTCUSDT for Binance or BTC-USDT-SWAP for OKX"
         required: true
         type: string
-      timeframe:
-        description: "Candle interval, e.g. 5m or 15m"
-        required: true
-        type: choice
-        options:
-          - 5m
-          - 15m
-          - 1H
+        default: "BTCUSDT"
       days:
         description: "History window in days"
         required: true
         default: "90"
         type: string
+      fee_bps:
+        description: "Estimated fee per side in basis points (5 = 0.05%)"
+        required: true
+        default: "5"
+        type: string
+      slippage_bps:
+        description: "Estimated slippage per side in basis points (5 = 0.05%)"
+        required: true
+        default: "5"
+        type: string
+      target:
+        description: "Profit target used in the backtest"
+        required: true
+        type: choice
+        options:
+          - target1
+          - target2
 
 permissions:
   contents: read
 
 jobs:
-  download:
+  research-and-backtest:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - name: Checkout development branch
         uses: actions/checkout@v4
         with:
           ref: nasimi-apex-development
 
-      - name: Set up Python
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Download public closed candles
+      - name: Download both closed-candle timeframes
+        env:
+          EXCHANGE: ${{ inputs.exchange }}
+          SYMBOL: ${{ inputs.symbol }}
+          DAYS: ${{ inputs.days }}
         run: |
+          set -euo pipefail
           mkdir -p research-data
-          python apex_data_downloader.py \
-            --exchange "${{ inputs.exchange }}" \
-            --symbol "${{ inputs.symbol }}" \
-            --timeframe "${{ inputs.timeframe }}" \
-            --days "${{ inputs.days }}" \
-            --output research-data/candles.csv
+          python apex_data_downloader.py --exchange "$EXCHANGE" --symbol "$SYMBOL" --timeframe 5m --days "$DAYS" --output research-data/5m.csv
+          python apex_data_downloader.py --exchange "$EXCHANGE" --symbol "$SYMBOL" --timeframe 15m --days "$DAYS" --output research-data/15m.csv
 
-      - name: Upload candle CSV as workflow artifact
+      - name: Run historical backtest with costs
+        env:
+          EXCHANGE: ${{ inputs.exchange }}
+          FEE_BPS: ${{ inputs.fee_bps }}
+          SLIPPAGE_BPS: ${{ inputs.slippage_bps }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          if [ "$EXCHANGE" = "binance" ]; then
+            MARKET="spot"
+          else
+            MARKET="okx"
+          fi
+          python apex_live_backtest.py \
+            --market "$MARKET" \
+            --5m research-data/5m.csv \
+            --15m research-data/15m.csv \
+            --fee-bps "$FEE_BPS" \
+            --slippage-bps "$SLIPPAGE_BPS" \
+            --target "$TARGET" \
+            --output research-data/backtest-results.json
+
+      - name: Upload candles and backtest report
         uses: actions/upload-artifact@v4
         with:
-          name: apex-${{ inputs.exchange }}-${{ inputs.symbol }}-${{ inputs.timeframe }}
-          path: research-data/candles.csv
+          name: nasimi-apex-${{ inputs.exchange }}-${{ inputs.symbol }}-${{ inputs.days }}d
+          path: research-data/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
