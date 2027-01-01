@@ -4,7 +4,7 @@ BASE = "https://api.binance.com"
 INTERVAL = "5m"
 MAX_SYMBOLS = 100
 MIN_QUOTE_VOLUME = 1_000_000
-STATE_FILE = "spot_state.json"
+STATE_FILE = "scanner_state.json"
 COOLDOWN = 3600
 TOKEN = "".join(os.getenv("TELEGRAM_TOKEN", "").split())
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
@@ -120,7 +120,7 @@ def main():
                  f"🪙 צמד: {t['symbol']}\n📊 כיוון: LONG – קנייה בשוק Spot\n"
                  f"📍 מצב: {stage}\n💰 מחיר כניסה משוער: {fmt(s['entry'])}\n"
                  f"🛑 סטופ לוס: {fmt(s['stop'])}\n🎯 יעד 1 (1:2): {fmt(s['tp1'])}\n"
-                 f"🎯 יעד 2 (1:3): {fmt(s['tp2'])}\n💪 ציון טכני: {s['score']}%\n"
+                 f"🎯 יעד 2 (1:3): {fmt(s['tp2'])}\n💪 ציון טכני: {s['score']}/100\n"
                  f"📈 RSI: {s['rsi']:.1f}\n📊 מחזור: פי {s['volume']:.2f} מהממוצע\n"
                  f"📍 התנגדות למעקב: {fmt(s['resistance'])}\n"
                  "⚖️ ללא מינוף | אין פתיחת עסקאות אוטומטית\n"
