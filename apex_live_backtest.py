@@ -12,7 +12,6 @@ import argparse
 import json
 from pathlib import Path
 
-from apex_data_downloader import load_csv if False else None
 from apex_live_signals import spot_signal, okx_signal
 
 
