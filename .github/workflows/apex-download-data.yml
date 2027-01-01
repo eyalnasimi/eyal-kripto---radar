@@ -1,0 +1,65 @@
+name: NASIMI APEX - Download Research Candles
+
+on:
+  workflow_dispatch:
+    inputs:
+      exchange:
+        description: "Exchange data source"
+        required: true
+        type: choice
+        options:
+          - binance
+          - okx
+      symbol:
+        description: "BTCUSDT for Binance or BTC-USDT-SWAP for OKX"
+        required: true
+        type: string
+      timeframe:
+        description: "Candle interval, e.g. 5m or 15m"
+        required: true
+        type: choice
+        options:
+          - 5m
+          - 15m
+          - 1H
+      days:
+        description: "History window in days"
+        required: true
+        default: "30"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: nasimi-apex-development
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download public closed candles
+        run: |
+          mkdir -p research-data
+          python apex_data_downloader.py \
+            --exchange "${{ inputs.exchange }}" \
+            --symbol "${{ inputs.symbol }}" \
+            --timeframe "${{ inputs.timeframe }}" \
+            --days "${{ inputs.days }}" \
+            --output research-data/candles.csv
+
+      - name: Upload candle CSV as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apex-${{ inputs.exchange }}-${{ inputs.symbol }}-${{ inputs.timeframe }}
+          path: research-data/candles.csv
+          if-no-files-found: error
+          retention-days: 7
