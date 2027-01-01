@@ -31,6 +31,21 @@ class ExecutionBacktestTests(unittest.TestCase):
         self.assertEqual(trades[0]["exit_reason"], "TARGET")
         self.assertLess(trades[0]["net_return_pct"], 5.0)
 
+
+    def test_negative_costs_are_rejected(self):
+        bars = [candle(0), candle(300000)]
+        with self.assertRaises(ValueError):
+            _simulate(bars, [], 300000, -1, 0, "target1")
+        with self.assertRaises(ValueError):
+            _simulate(bars, [], 300000, 0, -1, "target1")
+
+    def test_duplicate_signal_execution_timestamp_is_rejected(self):
+        bars = [candle(0), candle(300000)]
+        signal = {"direction": "LONG", "stop": 95, "target1": 105}
+        with self.assertRaises(ValueError):
+            _simulate(bars, [(300000, signal), (300000, signal)],
+                      300000, 0, 0, "target1")
+
     def test_empty_metrics_are_safe(self):
         self.assertEqual(_summary([])["trade_count"], 0)
 
