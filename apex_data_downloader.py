@@ -88,7 +88,7 @@ def download_okx(inst_id, bar, days, opener=None, now_ms=None):
                     "high": float(candle[2]), "low": float(candle[3]),
                     "close": float(candle[4]), "volume": float(candle[5]),
                 })
-        if oldest <= start_ms or len(data) < 2:
+        if oldest <= start_ms or len(data) < 300:
             break
         if after == oldest:
             raise RuntimeError("OKX pagination did not advance")
