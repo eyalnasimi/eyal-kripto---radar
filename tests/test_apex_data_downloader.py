@@ -31,8 +31,8 @@ class DownloaderTests(unittest.TestCase):
     def test_binance_keeps_only_closed_in_range_rows(self):
         # now=100000, days=1 gives start=-86300000; close times below now are closed.
         payload = [
-            [90000, "10", "12", "9", "11", "100", 99999],
-            [100000, "11", "13", "10", "12", "110", 109999],
+            [90000, "10", "12", "9", "11", "100", 99999, "1000"],
+            [100000, "11", "13", "10", "12", "110", 109999, "1100"],
         ]
         def opener(request, timeout=25):
             return FakeResponse(payload)
