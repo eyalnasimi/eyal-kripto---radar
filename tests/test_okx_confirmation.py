@@ -1,5 +1,7 @@
 import unittest
+from unittest.mock import patch
 
+import okx_scanner
 from okx_scanner import classify_binance_trend
 
 
@@ -17,6 +19,56 @@ class BinanceContextTests(unittest.TestCase):
 
     def test_missing_data_is_unavailable(self):
         self.assertEqual(classify_binance_trend(None, "LONG", "LONG"), "UNAVAILABLE")
+
+
+class OKXSignalIntegrationTests(unittest.TestCase):
+    @staticmethod
+    def make_candles():
+        candles = []
+        for i in range(100):
+            close = 100.1 if i == 99 else (99.9 if i % 2 == 0 else 100.1)
+            candles.append([
+                str(i), str(close + 0.15), str(close + 0.2),
+                str(close - 0.2), str(close), "2" if i == 99 else "1",
+                "0", "0", "1"
+            ])
+        return candles
+
+    def run_analysis_with_binance_status(self, status):
+        candles = self.make_candles()
+
+        def mocked_ema(values, period):
+            if period == 12:
+                return 100 + float(values[-1]) * 0.01
+            return 100.0
+
+        with patch.object(okx_scanner, "okx_candles", return_value=candles), \
+             patch.object(okx_scanner, "trend_direction", return_value="LONG"), \
+             patch.object(okx_scanner, "rsi", return_value=60.0), \
+             patch.object(okx_scanner, "ema", side_effect=mocked_ema), \
+             patch.object(okx_scanner, "binance_confirmation", return_value=status):
+            return okx_scanner.analyze("TEST-USDT-SWAP")
+
+    def test_okx_signal_is_retained_when_binance_conflicts(self):
+        signal = self.run_analysis_with_binance_status("CONFLICTS")
+        self.assertIsNotNone(signal)
+        self.assertEqual(signal["direction"], "LONG")
+        self.assertEqual(signal["binance_status"], "CONFLICTS")
+
+    def test_okx_signal_is_retained_when_binance_unavailable(self):
+        signal = self.run_analysis_with_binance_status("UNAVAILABLE")
+        self.assertIsNotNone(signal)
+        self.assertEqual(signal["direction"], "LONG")
+        self.assertEqual(signal["binance_status"], "UNAVAILABLE")
+
+    def test_signal_is_rejected_when_okx_timeframes_disagree(self):
+        candles = self.make_candles()
+        with patch.object(okx_scanner, "okx_candles", side_effect=[candles, candles]), \
+             patch.object(okx_scanner, "trend_direction", side_effect=["SHORT", "LONG"]), \
+             patch.object(okx_scanner, "binance_confirmation") as binance_mock:
+            signal = okx_scanner.analyze("TEST-USDT-SWAP")
+        self.assertIsNone(signal)
+        binance_mock.assert_not_called()
 
 
 if __name__ == "__main__":
