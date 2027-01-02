@@ -1,0 +1,36 @@
+name: NASIMI APEX - Bounded Timing Probe
+on:
+  push:
+    branches: [nasimi-apex-development]
+    paths:
+      - "apex_shadow_session.py"
+      - "tests/test_apex_shadow_session.py"
+      - ".github/workflows/apex-shadow-session.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apex-shadow-bounded-timing-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/nasimi-apex-development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify independent timing and guard audit
+        run: python -m unittest discover -s tests -v
+      - name: Observe three consecutive UTC candle windows
+        run: python -u apex_shadow_session.py --rounds 3 --output apex-shadow-session.json
+      - name: Retain timing observation or partial checkpoint
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nasimi-apex-timing-probe-${{ github.run_id }}-${{ github.run_attempt }}
+          path: apex-shadow-session.json
+          if-no-files-found: warn
+          retention-days: 14
