@@ -1,0 +1,36 @@
+name: NASIMI APEX - Shadow Market Observation
+on:
+  push:
+    branches: [nasimi-apex-development]
+    paths:
+      - "apex_shadow_scan.py"
+      - "tests/test_apex_shadow_scan.py"
+      - ".github/workflows/apex-shadow-observation.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apex-shadow-observation
+  cancel-in-progress: false
+jobs:
+  shadow:
+    if: github.ref == 'refs/heads/nasimi-apex-development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify shadow guard
+        run: python -m unittest discover -s tests -v
+      - name: One-shot public market observation
+        run: python apex_shadow_scan.py --output apex-shadow-observation.json
+      - name: Retain observation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nasimi-apex-shadow-observation
+          path: apex-shadow-observation.json
+          if-no-files-found: warn
+          retention-days: 14
