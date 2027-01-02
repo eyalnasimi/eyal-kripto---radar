@@ -1,0 +1,45 @@
+name: NASIMI APEX - Registered Forward Observation
+on:
+  push:
+    branches: [nasimi-apex-development]
+    paths:
+      - "apex_forward_session.py"
+      - "tests/test_apex_forward_session.py"
+      - ".github/workflows/apex-forward-session.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apex-forward-bounded
+  cancel-in-progress: false
+jobs:
+  forward-observation:
+    if: github.ref == 'refs/heads/nasimi-apex-development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 135
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run independent protocol tests
+        run: python -m unittest discover -s tests -v
+      - name: Freeze rules and future planned UTC slots
+        run: python -u apex_forward_session.py register --rounds 8 --output apex-forward-registry.json
+      - name: Retain registration before observing any window
+        uses: actions/upload-artifact@v4
+        with:
+          name: nasimi-apex-forward-registration-${{ github.run_id }}-${{ github.run_attempt }}
+          path: apex-forward-registry.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Observe eight registered UTC closing windows
+        run: python -u apex_forward_session.py run --registry apex-forward-registry.json --output apex-forward-observation.json
+      - name: Retain result or partial checkpoint
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nasimi-apex-forward-result-${{ github.run_id }}-${{ github.run_attempt }}
+          path: apex-forward-observation.json
+          if-no-files-found: warn
+          retention-days: 14
