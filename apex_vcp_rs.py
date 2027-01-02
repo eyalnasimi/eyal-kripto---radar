@@ -42,8 +42,10 @@ def generate_vcp_rs_events(asset, benchmark, *, lookback=20, min_volume_ratio=1.
         closes = [float(x["close"]) for x in history]
         volumes = [float(x["volume"]) for x in history]
         e20, e50 = _ema(closes[-80:], 20), _ema(closes[-80:], 50)
-        atr14 = _atr_simple(history, 14)
-        atr50 = _atr_simple(history, 50)
+        # Measure compression before the current breakout candle.
+        setup_history = asset[:i]
+        atr14 = _atr_simple(setup_history, 14)
+        atr50 = _atr_simple(setup_history, 50)
         if e20 is None or e50 is None or atr14 is None or atr50 is None or atr50 <= 0:
             continue
         trend_ok = e20 > e50 and closes[-1] > e20
@@ -80,7 +82,7 @@ def generate_vcp_rs_events(asset, benchmark, *, lookback=20, min_volume_ratio=1.
                 "relative_strength": aligned[-1] / aligned[0] - 1,
                 "atr_compression": atr14 / atr50,
                 "range_contraction": _range(recent10) / max(_range(previous10), 1e-12),
-                "volume_dryup": _mean(volumes[-10:]) / max(_mean(volumes[-30:-10]), 1e-12),
+                "volume_dryup": _mean(volumes[i - 10:i]) / max(_mean(volumes[i - 30:i - 10]), 1e-12),
             })
 
         # Confirmed breakout: resistance is calculated from the 20 prior bars,
