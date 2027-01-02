@@ -45,8 +45,8 @@ def generate_retest_events(
     downside depth, close above the level, and close bullish above the prior
     candle. The signal is emitted only after that candle closes.
     """
-    _validate(candles_5m, "Binance 5m")
-    _validate(candles_15m, "Binance 15m")
+    _validate(candles_5m, "Binance 5m", duration_ms=300_000)
+    _validate(candles_15m, "Binance 15m", duration_ms=900_000)
     if lookback < 5 or max_wait_bars < 1:
         raise ValueError("lookback must be >=5 and max_wait_bars must be >=1")
     if touch_tolerance < 0 or max_retest_depth < 0 or min_breakout_volume <= 0:
@@ -70,7 +70,7 @@ def generate_retest_events(
             j += 1
 
         if (
-            int(candles_15m[j]["timestamp"]) + 15 * 60_000 > close_ms
+            int(candles_15m[j]["timestamp"]) + 15 * 60_000 != close_ms
             or not _bullish_15m_trend(candles_15m[: j + 1])
         ):
             pending = None
@@ -210,3 +210,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

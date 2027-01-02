@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 from apex_live_signals import spot_signal, okx_signal
@@ -19,7 +20,7 @@ def _close_time(candle, duration_ms):
     return int(candle["timestamp"]) + duration_ms
 
 
-def _validate(rows, label):
+def _validate(rows, label, duration_ms=None):
     if len(rows) < 60:
         raise ValueError(f"{label}: at least 60 candles are required")
     previous = None
@@ -27,9 +28,14 @@ def _validate(rows, label):
         ts = int(row["timestamp"])
         if previous is not None and ts <= previous:
             raise ValueError(f"{label}: timestamps must be strictly increasing")
+        if duration_ms is not None and (ts % duration_ms or
+                (previous is not None and ts - previous != duration_ms)):
+            raise ValueError(f"{label}: missing or misaligned candle at {ts}")
         previous = ts
         o, h, l, c = (float(row[k]) for k in ("open", "high", "low", "close"))
-        if min(o, h, l, c) <= 0 or h < max(o, c, l) or l > min(o, c):
+        volume = float(row["volume"])
+        if (not all(math.isfinite(x) for x in (o, h, l, c, volume)) or volume < 0
+                or min(o, h, l, c) <= 0 or h < max(o, c, l) or l > min(o, c)):
             raise ValueError(f"{label}: invalid OHLC values at {ts}")
 
 
@@ -92,10 +98,13 @@ def _group_metrics(trades, key_fn):
     return {key: _metric_block(items) for key, items in sorted(groups.items())}
 
 
-def _simulate(execution_candles, signal_events, duration_ms, fee_bps, slippage_bps, target_key, target_anchor="signal"):
+def _simulate(execution_candles, signal_events, duration_ms, fee_bps, slippage_bps, target_key, target_anchor="signal", *, diagnostics=None):
     """Enter at the next candle open, then evaluate that candle's full range."""
-    if fee_bps < 0 or slippage_bps < 0:
-        raise ValueError("fees and slippage must be non-negative")
+    if (not math.isfinite(fee_bps) or not math.isfinite(slippage_bps)
+            or min(fee_bps, slippage_bps) < 0 or max(fee_bps, slippage_bps) >= 10_000):
+        raise ValueError("fees and slippage must be finite and between 0 and 10,000 bps")
+    if target_key not in ("target1", "target2"):
+        raise ValueError("invalid target key")
     if target_anchor not in ("signal", "fill"):
         raise ValueError("target_anchor must be signal or fill")
     fee, slip = fee_bps / 10000.0, slippage_bps / 10000.0
@@ -104,6 +113,9 @@ def _simulate(execution_candles, signal_events, duration_ms, fee_bps, slippage_b
         raise ValueError("Only one signal event is allowed per execution candle")
     events = {int(t): s for t, s in signal_events}
     trades, active = [], None
+    if diagnostics is None:
+        diagnostics = {}
+    diagnostics.update({"invalid_entry": 0, "occupied": 0, "no_execution_bar": len(set(events) - {int(b["timestamp"]) for b in execution_candles})})
 
     for i, bar in enumerate(execution_candles):
         ts = int(bar["timestamp"])
@@ -111,12 +123,18 @@ def _simulate(execution_candles, signal_events, duration_ms, fee_bps, slippage_b
 
         # A signal timestamp equals the opening timestamp of its next execution bar.
         signal = events.get(ts)
+        if active is not None and signal is not None:
+            diagnostics["occupied"] += 1
         if active is None and signal is not None:
             direction = signal["direction"]
+            if direction not in ("LONG", "SHORT"):
+                raise ValueError("invalid signal direction")
             entry = o * (1 + slip if direction == "LONG" else 1 - slip)
             stop = float(signal["stop"])
-            valid = stop < entry if direction == "LONG" else stop > entry
-            if valid:
+            valid = 0 < stop < min(o, entry) if direction == "LONG" else stop > max(o, entry) > 0
+            if not valid or not math.isfinite(stop):
+                diagnostics["invalid_entry"] += 1
+            else:
                 if target_anchor == "fill":
                     # Preserve the selected R multiple from the simulated fill.
                     risk = abs(entry - stop)
@@ -126,6 +144,13 @@ def _simulate(execution_candles, signal_events, duration_ms, fee_bps, slippage_b
                 else:
                     # Match the live alert: stop and target remain fixed from signal close.
                     target = float(signal[target_key])
+                # Reject stale signals whose fixed target is already crossed at entry,
+                # or an impossible/non-positive target. Never claim a target fill
+                # at a price that was already behind the actual entry.
+                target_valid = (target > entry if direction == "LONG" else 0 < target < entry)
+                if not math.isfinite(target) or not target_valid:
+                    diagnostics["invalid_entry"] += 1
+                    continue
                 active = {
                     "signal_timestamp": signal.get("signal_timestamp"),
                     "signal_index": signal.get("signal_index"),
@@ -196,8 +221,8 @@ def _summary(trades):
 
 
 def backtest_spot(candles_5m, candles_15m, fee_bps=5.0, slippage_bps=5.0, target_key="target1", target_anchor="signal"):
-    _validate(candles_5m, "Binance 5m")
-    _validate(candles_15m, "Binance 15m")
+    _validate(candles_5m, "Binance 5m", duration_ms=300_000)
+    _validate(candles_15m, "Binance 15m", duration_ms=900_000)
     if target_key not in ("target1", "target2"):
         raise ValueError("target_key must be target1 or target2")
     events, j = [], 0
@@ -208,7 +233,7 @@ def backtest_spot(candles_5m, candles_15m, fee_bps=5.0, slippage_bps=5.0, target
             continue
         while j + 1 < len(candles_15m) and _close_time(candles_15m[j + 1], 15 * 60_000) <= close_ms:
             j += 1
-        if _close_time(candles_15m[j], 15 * 60_000) > close_ms:
+        if _close_time(candles_15m[j], 15 * 60_000) != close_ms:
             continue
         signal = spot_signal(candles_5m[:i + 1], candles_15m[:j + 1])
         if signal:
@@ -222,8 +247,8 @@ def backtest_spot(candles_5m, candles_15m, fee_bps=5.0, slippage_bps=5.0, target
 
 
 def backtest_okx(candles_5m, candles_15m, fee_bps=5.0, slippage_bps=5.0, target_key="target1", target_anchor="signal"):
-    _validate(candles_5m, "OKX 5m")
-    _validate(candles_15m, "OKX 15m")
+    _validate(candles_5m, "OKX 5m", duration_ms=300_000)
+    _validate(candles_15m, "OKX 15m", duration_ms=900_000)
     if target_key not in ("target1", "target2"):
         raise ValueError("target_key must be target1 or target2")
     events, i = [], 0
@@ -282,3 +307,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

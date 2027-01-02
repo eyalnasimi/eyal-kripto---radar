@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 from apex_live_backtest import _apply_signal_cooldown, _simulate, _summary, _validate, load_candles
@@ -25,30 +26,31 @@ def _mean(values):
 def generate_vcp_rs_events(asset, benchmark, *, lookback=20, min_volume_ratio=1.5,
                            max_breakout_extension=0.01, max_risk_pct=3.0):
     """Return (close timestamp, signal) events; all features exclude future bars."""
-    _validate(asset, "Asset 15m")
-    _validate(benchmark, "BTC benchmark 15m")
-    if lookback < 10 or min_volume_ratio <= 0 or max_breakout_extension < 0 or max_risk_pct <= 0:
+    _validate(asset, "Asset 15m", duration_ms=900_000)
+    _validate(benchmark, "BTC benchmark 15m", duration_ms=900_000)
+    if (lookback < 10 or not all(math.isfinite(x) for x in (min_volume_ratio, max_breakout_extension, max_risk_pct))
+            or min_volume_ratio <= 0 or max_breakout_extension < 0 or max_risk_pct <= 0):
         raise ValueError("Invalid VCP-RS configuration")
 
     benchmark_by_ts = {int(row["timestamp"]): float(row["close"]) for row in benchmark}
     events, watch_events = [], []
-    for i in range(60, len(asset) - 1):
+    closes = [float(x["close"]) for x in asset]
+    volumes = [float(x["volume"]) for x in asset]
+    for i in range(max(60, lookback), len(asset) - 1):
         bar = asset[i]
         ts = int(bar["timestamp"])
         btc_close = benchmark_by_ts.get(ts)
         if btc_close is None or btc_close <= 0:
             continue
-        history = asset[:i + 1]
-        closes = [float(x["close"]) for x in history]
-        volumes = [float(x["volume"]) for x in history]
-        e20, e50 = _ema(closes[-80:], 20), _ema(closes[-80:], 50)
-        # Measure compression before the current breakout candle.
-        setup_history = asset[:i]
+        close_window = closes[max(0, i - 79):i + 1]
+        e20, e50 = _ema(close_window, 20), _ema(close_window, 50)
+        # Measure compression strictly before the current signal candle.
+        setup_history = asset[i - 51:i]
         atr14 = _atr_simple(setup_history, 14)
         atr50 = _atr_simple(setup_history, 50)
         if e20 is None or e50 is None or atr14 is None or atr50 is None or atr50 <= 0:
             continue
-        trend_ok = e20 > e50 and closes[-1] > e20
+        trend_ok = e20 > e50 and closes[i] > e20
 
         # Relative strength: asset/BTC ratio above its 20-bar-old value and
         # above its own trailing 20-bar average. Benchmark is timestamp-aligned.
@@ -66,13 +68,16 @@ def generate_vcp_rs_events(asset, benchmark, *, lookback=20, min_volume_ratio=1.
         prior = asset[i - lookback:i]
         resistance = max(float(x["high"]) for x in prior)
         recent10, previous10 = asset[i - 10:i], asset[i - 20:i - 10]
+        recent_volume = _mean(volumes[i - 10:i])
+        previous_volume = _mean(volumes[i - 30:i - 10])
+        volume_dryup = recent_volume / previous_volume if previous_volume > 0 else None
         compression_ok = (
             _range(recent10) <= 0.85 * _range(previous10)
             and atr14 / atr50 <= 0.85
-            and _mean(volumes[-10:]) <= 0.90 * _mean(volumes[-30:-10])
+            and volume_dryup is not None and volume_dryup <= 0.90
         )
         close = float(bar["close"])
-        avg_volume = _mean(volumes[-21:-1])
+        avg_volume = _mean(volumes[i - 20:i])
         volume_ratio = float(bar["volume"]) / avg_volume if avg_volume else 0.0
         near_level = close <= resistance and (resistance - close) / resistance <= 0.01
 
@@ -82,7 +87,7 @@ def generate_vcp_rs_events(asset, benchmark, *, lookback=20, min_volume_ratio=1.
                 "relative_strength": aligned[-1] / aligned[0] - 1,
                 "atr_compression": atr14 / atr50,
                 "range_contraction": _range(recent10) / max(_range(previous10), 1e-12),
-                "volume_dryup": _mean(volumes[i - 10:i]) / max(_mean(volumes[i - 30:i - 10]), 1e-12),
+                "volume_dryup": volume_dryup,
             })
 
         # Confirmed breakout: resistance is calculated from the 20 prior bars,
@@ -107,6 +112,7 @@ def generate_vcp_rs_events(asset, benchmark, *, lookback=20, min_volume_ratio=1.
             "score": 100, "volume_ratio": volume_ratio,
             "relative_strength": aligned[-1] / aligned[0] - 1,
             "atr_compression": atr14 / atr50,
+            "volume_dryup": volume_dryup,
         }))
     return events, watch_events
 
@@ -117,8 +123,9 @@ def backtest_vcp_rs(asset, benchmark, fee_bps=5.0, slippage_bps=5.0,
         raise ValueError("target_key must be target1 or target2")
     events, watch = generate_vcp_rs_events(asset, benchmark)
     accepted, cooldown_skipped = _apply_signal_cooldown(events, key_mode="spot")
+    diagnostics = {}
     trades = _simulate(asset, accepted, 15 * 60_000, fee_bps, slippage_bps,
-                       target_key, target_anchor)
+                       target_key, target_anchor, diagnostics=diagnostics)
     return {
         "market": "BINANCE_SPOT_VCP_RS_RESEARCH",
         "target_used": target_key, "target_anchor": target_anchor,
@@ -126,6 +133,7 @@ def backtest_vcp_rs(asset, benchmark, fee_bps=5.0, slippage_bps=5.0,
         "signals_after_cooldown": len(accepted),
         "signals_skipped_cooldown": cooldown_skipped,
         "trades": trades, "watch_events": watch, "summary": _summary(trades),
+        "execution_diagnostics": diagnostics,
     }
 
 
@@ -150,3 +158,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

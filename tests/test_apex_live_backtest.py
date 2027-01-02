@@ -9,6 +9,36 @@ def candle(ts, o=100, h=101, l=99, c=100, v=1000):
 
 
 class ExecutionBacktestTests(unittest.TestCase):
+    def test_entry_past_fixed_target_is_not_filled(self):
+        for direction, opening, stop, target in (("LONG", 110, 95, 105), ("SHORT", 90, 105, 95)):
+            bars = [candle(0), candle(300000, o=opening, h=opening+1, l=opening-1, c=opening)]
+            signal = {"direction": direction, "stop": stop, "target1": target}
+            diagnostics = {}
+            trades = _simulate(bars, [(300000, signal)], 300000, 0, 0, "target1", diagnostics=diagnostics)
+            self.assertEqual(trades, [])
+            self.assertEqual(diagnostics["invalid_entry"], 1)
+
+    def test_price_opened_past_stop_is_not_rescued_by_slippage(self):
+        bars = [candle(0), candle(300000, o=95, h=105, l=94, c=101)]
+        signal = {"direction": "LONG", "stop": 95, "target1": 105}
+        self.assertEqual(_simulate(bars, [(300000, signal)], 300000, 0, 10, "target1"), [])
+
+    def test_invalid_cost_and_direction_raise(self):
+        bars = [candle(0), candle(300000)]
+        for fee, slip in ((float("nan"), 0), (0, float("inf")), (0, 10000)):
+            with self.assertRaises(ValueError):
+                _simulate(bars, [], 300000, fee, slip, "target1")
+        with self.assertRaises(ValueError):
+            _simulate(bars, [(300000, {"direction": "INVALID", "stop": 95, "target1": 105})], 300000, 0, 0, "target1")
+
+    def test_diagnostics_track_signals_without_fill(self):
+        bars = [candle(0), candle(300000), candle(600000)]
+        signal = {"direction": "LONG", "stop": 90, "target1": 110}
+        diagnostics = {}
+        trades = _simulate(bars, [(300000, signal), (600000, signal), (900000, signal)], 300000, 0, 0, "target1", diagnostics=diagnostics)
+        self.assertEqual(len(trades), 1)
+        self.assertEqual(diagnostics, {"invalid_entry": 0, "occupied": 1, "no_execution_bar": 1})
+
     def test_next_bar_open_entry_and_target_exit(self):
         bars = [candle(0), candle(300000, o=100, h=111, l=99, c=108)]
         signal = {"direction": "LONG", "stop": 95, "target1": 105,
@@ -125,3 +155,4 @@ class ExecutionBacktestTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
