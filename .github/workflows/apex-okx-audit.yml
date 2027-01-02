@@ -1,0 +1,37 @@
+name: NASIMI APEX - OKX Independent Research
+on:
+  push:
+    branches: [nasimi-apex-development]
+    paths:
+      - "apex_okx_research.py"
+      - ".github/workflows/apex-okx-audit.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apex-okx-research
+  cancel-in-progress: false
+jobs:
+  research:
+    if: github.ref == 'refs/heads/nasimi-apex-development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify research code
+        run: python -m unittest discover -s tests -v
+      - name: Download public market data and run separate OKX audit
+        run: |
+          python apex_okx_research.py --download --days 90 --symbols BTC,ETH,SOL,XRP --data-dir okx-research --output okx-quality.json
+      - name: Save quality report and reproducible input data
+        uses: actions/upload-artifact@v4
+        with:
+          name: nasimi-apex-okx-independent-audit
+          path: |
+            okx-research/
+            okx-quality.json
+          if-no-files-found: error
+          retention-days: 14

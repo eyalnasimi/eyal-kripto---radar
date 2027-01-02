@@ -71,7 +71,7 @@ def generate_retest_events(
 
         if (
             int(candles_15m[j]["timestamp"]) + 15 * 60_000 != close_ms
-            or not _bullish_15m_trend(candles_15m[: j + 1])
+            or not _bullish_15m_trend(candles_15m[max(0, j - 59): j + 1])
         ):
             pending = None
             continue
@@ -104,7 +104,7 @@ def generate_retest_events(
                     and close > float(candles_5m[i - 1]["close"])
                 )
                 if touched and bullish_reclaim:
-                    atr = _atr_simple(candles_5m[: i + 1])
+                    atr = _atr_simple(candles_5m[max(0, i - 59): i + 1])
                     if atr is not None and atr > 0:
                         stop = min(low, level) - 0.25 * atr
                         risk = close - stop
@@ -129,7 +129,7 @@ def generate_retest_events(
                                         "volume_ratio": volume_ratio,
                                         "breakout_volume_ratio": pending["volume_ratio"],
                                         "rsi": _rsi_simple(
-                                            [float(row["close"]) for row in candles_5m[: i + 1]]
+                                            [float(row["close"]) for row in candles_5m[max(0, i - 59): i + 1]]
                                         ),
                                     },
                                 )
