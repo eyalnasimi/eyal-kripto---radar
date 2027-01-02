@@ -1,0 +1,484 @@
+{
+  "schema": "nasimi-apex-shadow-ledger-v1",
+  "research_only": true,
+  "deployment_authorized": false,
+  "study": "ENGINEERING_PILOT",
+  "start_utc": "2027-01-02T11:45:00+00:00",
+  "end_utc_exclusive": "2027-01-02T12:30:00+00:00",
+  "rules_sha256": {
+    "apex_live_signals.py": "3575a45412d156d7f33507df6b2d84b6db5aaa2147ec417da39d034c80ce9bd9",
+    "apex_okx_research.py": "f3cc268563a8b810cb865fd830e1bca0610d3dd684a089bf71eeeef8f3c09ef7",
+    "apex_trend_guard.py": "9a7e958e076211c8163d23c5f223ceb6c77bc300c9985fce7ccb828a0822ad97",
+    "apex_freshness_guard.py": "c7ecfd0e6a4152cb2a0095c798e3514ff29c446031f357db4e7689de8867a143",
+    "apex_shadow_scan.py": "1546f92cf50288ee3c0312d7134e2eaaf4c96d1bcde7e9c928044c16b8530ef6",
+    "apex_shadow_session.py": "d1fd0ac0b3adeca0c5abbb6935cc5b143f213fbcb5a95a7151926f110f2640e2",
+    "apex_data_downloader.py": "bb3344b5f8382b55c92956cd862882c19907f695894918ec0650a0aa86445ddd",
+    "apex_live_backtest.py": "7de6ff3252c38e92c6e6c3460b2e7f50dc4b78dc5f50309a633e7759a4bf31cb",
+    "apex_model_compare.py": "0bb87ad4d9294b490011a3b4b320cc9511e6bac9de0cfb8cabfe1df84aedd56c",
+    "apex_quality_report.py": "0995aafdac6866b4161e0660686d9bc9b5da73ddbdb5e903f13ca16621e61c78",
+    "apex_indicators.py": "8f84ebd9044251b09ee4731f44fb601e9ea4a1c34177b082deff35d59a8c37ed",
+    "apex_shadow_ledger.py": "ff0a0def12c68f3190e3dac62f72a44ce50f39524f58316577cb48b9c753cde2",
+    "apex_shadow_paper.py": "e876459001a20f9547cbb83df57a6dc837bc659a7bc089c77a31e252989a0a5b"
+  },
+  "prospective_registry": null,
+  "sources": [
+    {
+      "run_id": 53292139385,
+      "artifact_id": 18465455346,
+      "archive_sha256": "d4c6660570414aa58f4c4a37afca2d8c502d21c23c00babf06911fb3ff83d086",
+      "report_sha256": "c8e2053eff95138ae960aa18373e297f4be8d8ea893417bae56aa52c407c1717"
+    }
+  ],
+  "windows": [
+    {
+      "slot_utc": "2027-01-02T11:45:00+00:00",
+      "status": "COVERED",
+      "source_run_id": 53292139385,
+      "covered": true,
+      "ready_assets": 4
+    },
+    {
+      "slot_utc": "2027-01-02T12:00:00+00:00",
+      "status": "COVERED",
+      "source_run_id": 53292139385,
+      "covered": true,
+      "ready_assets": 4
+    },
+    {
+      "slot_utc": "2027-01-02T12:15:00+00:00",
+      "status": "COVERED",
+      "source_run_id": 53292139385,
+      "covered": true,
+      "ready_assets": 4
+    }
+  ],
+  "events": [
+    {
+      "event_id": "1798890300000:BTC:OKX_CORE",
+      "slot_utc": "2027-01-02T11:45:00+00:00",
+      "asset": "BTC",
+      "model": "OKX_CORE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T11:45:50.066000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798890300000:BTC:OKX_STRUCTURE",
+      "slot_utc": "2027-01-02T11:45:00+00:00",
+      "asset": "BTC",
+      "model": "OKX_STRUCTURE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T11:45:50.066000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798890300000:ETH:OKX_CORE",
+      "slot_utc": "2027-01-02T11:45:00+00:00",
+      "asset": "ETH",
+      "model": "OKX_CORE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T11:45:49.850000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798890300000:ETH:OKX_STRUCTURE",
+      "slot_utc": "2027-01-02T11:45:00+00:00",
+      "asset": "ETH",
+      "model": "OKX_STRUCTURE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T11:45:49.850000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798890300000:SOL:OKX_CORE",
+      "slot_utc": "2027-01-02T11:45:00+00:00",
+      "asset": "SOL",
+      "model": "OKX_CORE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T11:45:54.501000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798890300000:SOL:OKX_STRUCTURE",
+      "slot_utc": "2027-01-02T11:45:00+00:00",
+      "asset": "SOL",
+      "model": "OKX_STRUCTURE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T11:45:54.501000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798890300000:XRP:OKX_CORE",
+      "slot_utc": "2027-01-02T11:45:00+00:00",
+      "asset": "XRP",
+      "model": "OKX_CORE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T11:45:54.681000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798890300000:XRP:OKX_STRUCTURE",
+      "slot_utc": "2027-01-02T11:45:00+00:00",
+      "asset": "XRP",
+      "model": "OKX_STRUCTURE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T11:45:54.681000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798891200000:BTC:OKX_CORE",
+      "slot_utc": "2027-01-02T12:00:00+00:00",
+      "asset": "BTC",
+      "model": "OKX_CORE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T12:00:49.677000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798891200000:BTC:OKX_STRUCTURE",
+      "slot_utc": "2027-01-02T12:00:00+00:00",
+      "asset": "BTC",
+      "model": "OKX_STRUCTURE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T12:00:49.677000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798891200000:ETH:OKX_CORE",
+      "slot_utc": "2027-01-02T12:00:00+00:00",
+      "asset": "ETH",
+      "model": "OKX_CORE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T12:00:49.668000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798891200000:ETH:OKX_STRUCTURE",
+      "slot_utc": "2027-01-02T12:00:00+00:00",
+      "asset": "ETH",
+      "model": "OKX_STRUCTURE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T12:00:49.668000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798891200000:SOL:OKX_CORE",
+      "slot_utc": "2027-01-02T12:00:00+00:00",
+      "asset": "SOL",
+      "model": "OKX_CORE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T12:00:54.328000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798891200000:SOL:OKX_STRUCTURE",
+      "slot_utc": "2027-01-02T12:00:00+00:00",
+      "asset": "SOL",
+      "model": "OKX_STRUCTURE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T12:00:54.328000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798891200000:XRP:OKX_CORE",
+      "slot_utc": "2027-01-02T12:00:00+00:00",
+      "asset": "XRP",
+      "model": "OKX_CORE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T12:00:54.520000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798891200000:XRP:OKX_STRUCTURE",
+      "slot_utc": "2027-01-02T12:00:00+00:00",
+      "asset": "XRP",
+      "model": "OKX_STRUCTURE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T12:00:54.520000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798892100000:BTC:OKX_CORE",
+      "slot_utc": "2027-01-02T12:15:00+00:00",
+      "asset": "BTC",
+      "model": "OKX_CORE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T12:15:49.646000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798892100000:BTC:OKX_STRUCTURE",
+      "slot_utc": "2027-01-02T12:15:00+00:00",
+      "asset": "BTC",
+      "model": "OKX_STRUCTURE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T12:15:49.646000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798892100000:ETH:OKX_CORE",
+      "slot_utc": "2027-01-02T12:15:00+00:00",
+      "asset": "ETH",
+      "model": "OKX_CORE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T12:15:49.742000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798892100000:ETH:OKX_STRUCTURE",
+      "slot_utc": "2027-01-02T12:15:00+00:00",
+      "asset": "ETH",
+      "model": "OKX_STRUCTURE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T12:15:49.742000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798892100000:SOL:OKX_CORE",
+      "slot_utc": "2027-01-02T12:15:00+00:00",
+      "asset": "SOL",
+      "model": "OKX_CORE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T12:15:54.200000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798892100000:SOL:OKX_STRUCTURE",
+      "slot_utc": "2027-01-02T12:15:00+00:00",
+      "asset": "SOL",
+      "model": "OKX_STRUCTURE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T12:15:54.200000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798892100000:XRP:OKX_CORE",
+      "slot_utc": "2027-01-02T12:15:00+00:00",
+      "asset": "XRP",
+      "model": "OKX_CORE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T12:15:54.613000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    },
+    {
+      "event_id": "1798892100000:XRP:OKX_STRUCTURE",
+      "slot_utc": "2027-01-02T12:15:00+00:00",
+      "asset": "XRP",
+      "model": "OKX_STRUCTURE",
+      "source_run_id": 53292139385,
+      "window_status": "COVERED",
+      "decision_utc": "2027-01-02T12:15:54.613000+00:00",
+      "model_snapshot": {
+        "status": "NO_SETUP"
+      },
+      "status": "NO_SETUP",
+      "admissions": {
+        "safety_only": false,
+        "full_gate": false
+      }
+    }
+  ],
+  "summary": {
+    "expected_windows": 3,
+    "covered_windows": 3,
+    "expected_asset_windows": 12,
+    "ready_asset_windows": 12,
+    "expected_model_records": 24,
+    "status_counts": {
+      "NO_SETUP": 24
+    },
+    "admissions": {
+      "safety_only": 0,
+      "full_gate": 0
+    }
+  },
+  "limitations": [
+    "Only actual retained shadow observations. Missing windows never backfilled.",
+    "A full observed window is required for paper admission. Uncovered windows and rejected candidates remain recorded.",
+    "Pilot is engineering only; prospective study begins after rules and start are frozen. No trades or alerts."
+  ]
+}

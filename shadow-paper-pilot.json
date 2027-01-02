@@ -1,0 +1,632 @@
+{
+  "research_only": true,
+  "deployment_authorized": false,
+  "study": "ENGINEERING_PILOT",
+  "ledger_start_utc": "2027-01-02T11:45:00+00:00",
+  "ledger_end_utc_exclusive": "2027-01-02T12:30:00+00:00",
+  "assessment_cutoff_utc": "2027-01-02T12:30:00+00:00",
+  "observed_admissions": {
+    "safety_only": 0,
+    "full_gate": 0
+  },
+  "market_evidence": {},
+  "groups": [],
+  "aggregated": {
+    "OKX_CORE:safety_only:base": {
+      "all": {
+        "status_counts": {},
+        "resolved_only": {
+          "trades": 0,
+          "net_positive_pct": null,
+          "target_first_pct": null,
+          "target_hits": 0,
+          "stop_hits": 0,
+          "marked_at_window_end": 0,
+          "expectancy_r": null,
+          "profit_factor_r": null
+        },
+        "including_open_marks": {
+          "trades": 0,
+          "net_positive_pct": null,
+          "target_first_pct": null,
+          "target_hits": 0,
+          "stop_hits": 0,
+          "marked_at_window_end": 0,
+          "expectancy_r": null,
+          "profit_factor_r": null
+        },
+        "incomplete_evidence": 0
+      },
+      "by_direction": {
+        "LONG": {
+          "status_counts": {},
+          "resolved_only": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "including_open_marks": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "incomplete_evidence": 0
+        },
+        "SHORT": {
+          "status_counts": {},
+          "resolved_only": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "including_open_marks": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "incomplete_evidence": 0
+        }
+      }
+    },
+    "OKX_CORE:safety_only:stress": {
+      "all": {
+        "status_counts": {},
+        "resolved_only": {
+          "trades": 0,
+          "net_positive_pct": null,
+          "target_first_pct": null,
+          "target_hits": 0,
+          "stop_hits": 0,
+          "marked_at_window_end": 0,
+          "expectancy_r": null,
+          "profit_factor_r": null
+        },
+        "including_open_marks": {
+          "trades": 0,
+          "net_positive_pct": null,
+          "target_first_pct": null,
+          "target_hits": 0,
+          "stop_hits": 0,
+          "marked_at_window_end": 0,
+          "expectancy_r": null,
+          "profit_factor_r": null
+        },
+        "incomplete_evidence": 0
+      },
+      "by_direction": {
+        "LONG": {
+          "status_counts": {},
+          "resolved_only": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "including_open_marks": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "incomplete_evidence": 0
+        },
+        "SHORT": {
+          "status_counts": {},
+          "resolved_only": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "including_open_marks": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "incomplete_evidence": 0
+        }
+      }
+    },
+    "OKX_CORE:full_gate:base": {
+      "all": {
+        "status_counts": {},
+        "resolved_only": {
+          "trades": 0,
+          "net_positive_pct": null,
+          "target_first_pct": null,
+          "target_hits": 0,
+          "stop_hits": 0,
+          "marked_at_window_end": 0,
+          "expectancy_r": null,
+          "profit_factor_r": null
+        },
+        "including_open_marks": {
+          "trades": 0,
+          "net_positive_pct": null,
+          "target_first_pct": null,
+          "target_hits": 0,
+          "stop_hits": 0,
+          "marked_at_window_end": 0,
+          "expectancy_r": null,
+          "profit_factor_r": null
+        },
+        "incomplete_evidence": 0
+      },
+      "by_direction": {
+        "LONG": {
+          "status_counts": {},
+          "resolved_only": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "including_open_marks": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "incomplete_evidence": 0
+        },
+        "SHORT": {
+          "status_counts": {},
+          "resolved_only": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "including_open_marks": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "incomplete_evidence": 0
+        }
+      }
+    },
+    "OKX_CORE:full_gate:stress": {
+      "all": {
+        "status_counts": {},
+        "resolved_only": {
+          "trades": 0,
+          "net_positive_pct": null,
+          "target_first_pct": null,
+          "target_hits": 0,
+          "stop_hits": 0,
+          "marked_at_window_end": 0,
+          "expectancy_r": null,
+          "profit_factor_r": null
+        },
+        "including_open_marks": {
+          "trades": 0,
+          "net_positive_pct": null,
+          "target_first_pct": null,
+          "target_hits": 0,
+          "stop_hits": 0,
+          "marked_at_window_end": 0,
+          "expectancy_r": null,
+          "profit_factor_r": null
+        },
+        "incomplete_evidence": 0
+      },
+      "by_direction": {
+        "LONG": {
+          "status_counts": {},
+          "resolved_only": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "including_open_marks": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "incomplete_evidence": 0
+        },
+        "SHORT": {
+          "status_counts": {},
+          "resolved_only": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "including_open_marks": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "incomplete_evidence": 0
+        }
+      }
+    },
+    "OKX_STRUCTURE:safety_only:base": {
+      "all": {
+        "status_counts": {},
+        "resolved_only": {
+          "trades": 0,
+          "net_positive_pct": null,
+          "target_first_pct": null,
+          "target_hits": 0,
+          "stop_hits": 0,
+          "marked_at_window_end": 0,
+          "expectancy_r": null,
+          "profit_factor_r": null
+        },
+        "including_open_marks": {
+          "trades": 0,
+          "net_positive_pct": null,
+          "target_first_pct": null,
+          "target_hits": 0,
+          "stop_hits": 0,
+          "marked_at_window_end": 0,
+          "expectancy_r": null,
+          "profit_factor_r": null
+        },
+        "incomplete_evidence": 0
+      },
+      "by_direction": {
+        "LONG": {
+          "status_counts": {},
+          "resolved_only": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "including_open_marks": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "incomplete_evidence": 0
+        },
+        "SHORT": {
+          "status_counts": {},
+          "resolved_only": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "including_open_marks": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "incomplete_evidence": 0
+        }
+      }
+    },
+    "OKX_STRUCTURE:safety_only:stress": {
+      "all": {
+        "status_counts": {},
+        "resolved_only": {
+          "trades": 0,
+          "net_positive_pct": null,
+          "target_first_pct": null,
+          "target_hits": 0,
+          "stop_hits": 0,
+          "marked_at_window_end": 0,
+          "expectancy_r": null,
+          "profit_factor_r": null
+        },
+        "including_open_marks": {
+          "trades": 0,
+          "net_positive_pct": null,
+          "target_first_pct": null,
+          "target_hits": 0,
+          "stop_hits": 0,
+          "marked_at_window_end": 0,
+          "expectancy_r": null,
+          "profit_factor_r": null
+        },
+        "incomplete_evidence": 0
+      },
+      "by_direction": {
+        "LONG": {
+          "status_counts": {},
+          "resolved_only": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "including_open_marks": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "incomplete_evidence": 0
+        },
+        "SHORT": {
+          "status_counts": {},
+          "resolved_only": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "including_open_marks": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "incomplete_evidence": 0
+        }
+      }
+    },
+    "OKX_STRUCTURE:full_gate:base": {
+      "all": {
+        "status_counts": {},
+        "resolved_only": {
+          "trades": 0,
+          "net_positive_pct": null,
+          "target_first_pct": null,
+          "target_hits": 0,
+          "stop_hits": 0,
+          "marked_at_window_end": 0,
+          "expectancy_r": null,
+          "profit_factor_r": null
+        },
+        "including_open_marks": {
+          "trades": 0,
+          "net_positive_pct": null,
+          "target_first_pct": null,
+          "target_hits": 0,
+          "stop_hits": 0,
+          "marked_at_window_end": 0,
+          "expectancy_r": null,
+          "profit_factor_r": null
+        },
+        "incomplete_evidence": 0
+      },
+      "by_direction": {
+        "LONG": {
+          "status_counts": {},
+          "resolved_only": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "including_open_marks": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "incomplete_evidence": 0
+        },
+        "SHORT": {
+          "status_counts": {},
+          "resolved_only": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "including_open_marks": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "incomplete_evidence": 0
+        }
+      }
+    },
+    "OKX_STRUCTURE:full_gate:stress": {
+      "all": {
+        "status_counts": {},
+        "resolved_only": {
+          "trades": 0,
+          "net_positive_pct": null,
+          "target_first_pct": null,
+          "target_hits": 0,
+          "stop_hits": 0,
+          "marked_at_window_end": 0,
+          "expectancy_r": null,
+          "profit_factor_r": null
+        },
+        "including_open_marks": {
+          "trades": 0,
+          "net_positive_pct": null,
+          "target_first_pct": null,
+          "target_hits": 0,
+          "stop_hits": 0,
+          "marked_at_window_end": 0,
+          "expectancy_r": null,
+          "profit_factor_r": null
+        },
+        "incomplete_evidence": 0
+      },
+      "by_direction": {
+        "LONG": {
+          "status_counts": {},
+          "resolved_only": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "including_open_marks": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "incomplete_evidence": 0
+        },
+        "SHORT": {
+          "status_counts": {},
+          "resolved_only": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "including_open_marks": {
+            "trades": 0,
+            "net_positive_pct": null,
+            "target_first_pct": null,
+            "target_hits": 0,
+            "stop_hits": 0,
+            "marked_at_window_end": 0,
+            "expectancy_r": null,
+            "profit_factor_r": null
+          },
+          "incomplete_evidence": 0
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Only archived actual shadow admissions; no retroactive discovery.",
+    "Next 5m open strictly after decision is a paper proxy, not an actual fill. Stop/target held fixed; entry rechecks trend and freshness.",
+    "Stop-first intrabar ambiguity; costs per side 5+5 and 10+10 bps; settled funding uses hourly mark-open proxy.",
+    "Open marks are separate from resolved outcomes. Missing funding/data never treated as zero.",
+    "One simulated position per asset/model/profile/cost, one-hour same-direction cooldown; unrelated asset streams can overlap.",
+    "No performance approval. Empty or incomplete samples are not zero losses or wins."
+  ]
+}

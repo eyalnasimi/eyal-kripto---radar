@@ -1,0 +1,802 @@
+{
+  "research_only": true,
+  "deployment_authorized": false,
+  "notifications_sent": 0,
+  "orders_placed": 0,
+  "started_utc": "2027-01-02T11:39:39.337000+00:00",
+  "completed": true,
+  "grace_seconds": 45.0,
+  "planned_slots_utc": [
+    "2027-01-02T11:45:00+00:00",
+    "2027-01-02T12:00:00+00:00",
+    "2027-01-02T12:15:00+00:00"
+  ],
+  "windows": [
+    {
+      "expected_slot_utc": "2027-01-02T11:45:00+00:00",
+      "planned_start_utc": "2027-01-02T11:45:45+00:00",
+      "actual_start_utc": "2027-01-02T11:45:45+00:00",
+      "start_lag_ms": 0,
+      "status": "OBSERVED",
+      "observation": {
+        "research_only": true,
+        "deployment_authorized": false,
+        "notifications_sent": 0,
+        "orders_placed": 0,
+        "started_utc": "2027-01-02T11:45:45+00:00",
+        "finished_utc": "2027-01-02T11:45:54.684000+00:00",
+        "observed_assets": 4,
+        "total_assets": 4,
+        "assets": [
+          {
+            "asset": "BTC",
+            "status": "OBSERVED",
+            "signal_close_utc": "2027-01-02T11:45:00+00:00",
+            "started_utc": "2027-01-02T11:45:45+00:00",
+            "decision_utc": "2027-01-02T11:45:50.066000+00:00",
+            "elapsed_ms": 5066,
+            "signal_age_ms": 50066,
+            "market_quote": 47114.4,
+            "quote_utc": "2027-01-02T11:45:48.871000+00:00",
+            "quote_age_ms": 1195,
+            "at_signal": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "at_decision": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "native_consistency": {
+              "OKX_5M_15M": 33,
+              "OKX_15M_1H": 24,
+              "OKX_15M_4H": 5,
+              "BINANCE_15M_1H": 24,
+              "BINANCE_15M_4H": 5
+            },
+            "models": {
+              "OKX_CORE": {
+                "status": "NO_SETUP"
+              },
+              "OKX_STRUCTURE": {
+                "status": "NO_SETUP"
+              }
+            },
+            "partial_path_available": true
+          },
+          {
+            "asset": "ETH",
+            "status": "OBSERVED",
+            "signal_close_utc": "2027-01-02T11:45:00+00:00",
+            "started_utc": "2027-01-02T11:45:45.001000+00:00",
+            "decision_utc": "2027-01-02T11:45:49.850000+00:00",
+            "elapsed_ms": 4849,
+            "signal_age_ms": 49850,
+            "market_quote": 1528.69,
+            "quote_utc": "2027-01-02T11:45:48.960000+00:00",
+            "quote_age_ms": 890,
+            "at_signal": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "NEUTRAL",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "NEUTRAL"
+            },
+            "at_decision": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "NEUTRAL",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "NEUTRAL"
+            },
+            "native_consistency": {
+              "OKX_5M_15M": 33,
+              "OKX_15M_1H": 24,
+              "OKX_15M_4H": 5,
+              "BINANCE_15M_1H": 24,
+              "BINANCE_15M_4H": 5
+            },
+            "models": {
+              "OKX_CORE": {
+                "status": "NO_SETUP"
+              },
+              "OKX_STRUCTURE": {
+                "status": "NO_SETUP"
+              }
+            },
+            "partial_path_available": true
+          },
+          {
+            "asset": "SOL",
+            "status": "OBSERVED",
+            "signal_close_utc": "2027-01-02T11:45:00+00:00",
+            "started_utc": "2027-01-02T11:45:49.852000+00:00",
+            "decision_utc": "2027-01-02T11:45:54.501000+00:00",
+            "elapsed_ms": 4649,
+            "signal_age_ms": 54501,
+            "market_quote": 57.58,
+            "quote_utc": "2027-01-02T11:45:53.068000+00:00",
+            "quote_age_ms": 1433,
+            "at_signal": {
+              "OKX_5M": "NEUTRAL",
+              "OKX_15M": "SHORT",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "SHORT",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "at_decision": {
+              "OKX_5M": "NEUTRAL",
+              "OKX_15M": "SHORT",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "SHORT",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "native_consistency": {
+              "OKX_5M_15M": 33,
+              "OKX_15M_1H": 24,
+              "OKX_15M_4H": 5,
+              "BINANCE_15M_1H": 24,
+              "BINANCE_15M_4H": 5
+            },
+            "models": {
+              "OKX_CORE": {
+                "status": "NO_SETUP"
+              },
+              "OKX_STRUCTURE": {
+                "status": "NO_SETUP"
+              }
+            },
+            "partial_path_available": true
+          },
+          {
+            "asset": "XRP",
+            "status": "OBSERVED",
+            "signal_close_utc": "2027-01-02T11:45:00+00:00",
+            "started_utc": "2027-01-02T11:45:50.068000+00:00",
+            "decision_utc": "2027-01-02T11:45:54.681000+00:00",
+            "elapsed_ms": 4613,
+            "signal_age_ms": 54681,
+            "market_quote": 0.7201,
+            "quote_utc": "2027-01-02T11:45:53.866000+00:00",
+            "quote_age_ms": 815,
+            "at_signal": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "at_decision": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "native_consistency": {
+              "OKX_5M_15M": 33,
+              "OKX_15M_1H": 24,
+              "OKX_15M_4H": 5,
+              "BINANCE_15M_1H": 24,
+              "BINANCE_15M_4H": 5
+            },
+            "models": {
+              "OKX_CORE": {
+                "status": "NO_SETUP"
+              },
+              "OKX_STRUCTURE": {
+                "status": "NO_SETUP"
+              }
+            },
+            "partial_path_available": true
+          }
+        ],
+        "limitations": [
+          "One observation, not a track record. No live system changed.",
+          "Last-trade quote is not a guaranteed executable bid/ask; the current candle is an observed API snapshot, not complete tick-level execution proof.",
+          "If any required closed candle or current path is missing, candidate approval must fail closed."
+        ]
+      },
+      "audit": {
+        "expected_slot_utc": "2027-01-02T11:45:00+00:00",
+        "covered": true,
+        "ready_assets": 4,
+        "expected_assets": 4,
+        "critical_guard_violations": [],
+        "research_candidates": {},
+        "research_gate_admissions": {},
+        "assets": [
+          {
+            "asset": "BTC",
+            "ready": true,
+            "reasons": [],
+            "signal_age_ms": 50066,
+            "quote_age_ms": 1195,
+            "scan_runtime_ms": 5066
+          },
+          {
+            "asset": "ETH",
+            "ready": true,
+            "reasons": [],
+            "signal_age_ms": 49850,
+            "quote_age_ms": 890,
+            "scan_runtime_ms": 4849
+          },
+          {
+            "asset": "SOL",
+            "ready": true,
+            "reasons": [],
+            "signal_age_ms": 54501,
+            "quote_age_ms": 1433,
+            "scan_runtime_ms": 4649
+          },
+          {
+            "asset": "XRP",
+            "ready": true,
+            "reasons": [],
+            "signal_age_ms": 54681,
+            "quote_age_ms": 815,
+            "scan_runtime_ms": 4613
+          }
+        ]
+      }
+    },
+    {
+      "expected_slot_utc": "2027-01-02T12:00:00+00:00",
+      "planned_start_utc": "2027-01-02T12:00:45+00:00",
+      "actual_start_utc": "2027-01-02T12:00:45+00:00",
+      "start_lag_ms": 0,
+      "status": "OBSERVED",
+      "observation": {
+        "research_only": true,
+        "deployment_authorized": false,
+        "notifications_sent": 0,
+        "orders_placed": 0,
+        "started_utc": "2027-01-02T12:00:45+00:00",
+        "finished_utc": "2027-01-02T12:00:54.523000+00:00",
+        "observed_assets": 4,
+        "total_assets": 4,
+        "assets": [
+          {
+            "asset": "BTC",
+            "status": "OBSERVED",
+            "signal_close_utc": "2027-01-02T12:00:00+00:00",
+            "started_utc": "2027-01-02T12:00:45+00:00",
+            "decision_utc": "2027-01-02T12:00:49.677000+00:00",
+            "elapsed_ms": 4677,
+            "signal_age_ms": 49677,
+            "market_quote": 47129.4,
+            "quote_utc": "2027-01-02T12:00:48.270000+00:00",
+            "quote_age_ms": 1407,
+            "at_signal": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "at_decision": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "native_consistency": {
+              "OKX_5M_15M": 33,
+              "OKX_15M_1H": 24,
+              "OKX_15M_4H": 6,
+              "BINANCE_15M_1H": 24,
+              "BINANCE_15M_4H": 6
+            },
+            "models": {
+              "OKX_CORE": {
+                "status": "NO_SETUP"
+              },
+              "OKX_STRUCTURE": {
+                "status": "NO_SETUP"
+              }
+            },
+            "partial_path_available": true
+          },
+          {
+            "asset": "ETH",
+            "status": "OBSERVED",
+            "signal_close_utc": "2027-01-02T12:00:00+00:00",
+            "started_utc": "2027-01-02T12:00:45+00:00",
+            "decision_utc": "2027-01-02T12:00:49.668000+00:00",
+            "elapsed_ms": 4668,
+            "signal_age_ms": 49668,
+            "market_quote": 1530.66,
+            "quote_utc": "2027-01-02T12:00:48.527000+00:00",
+            "quote_age_ms": 1141,
+            "at_signal": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "NEUTRAL",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "NEUTRAL"
+            },
+            "at_decision": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "NEUTRAL",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "NEUTRAL"
+            },
+            "native_consistency": {
+              "OKX_5M_15M": 33,
+              "OKX_15M_1H": 24,
+              "OKX_15M_4H": 6,
+              "BINANCE_15M_1H": 24,
+              "BINANCE_15M_4H": 6
+            },
+            "models": {
+              "OKX_CORE": {
+                "status": "NO_SETUP"
+              },
+              "OKX_STRUCTURE": {
+                "status": "NO_SETUP"
+              }
+            },
+            "partial_path_available": true
+          },
+          {
+            "asset": "SOL",
+            "status": "OBSERVED",
+            "signal_close_utc": "2027-01-02T12:00:00+00:00",
+            "started_utc": "2027-01-02T12:00:49.670000+00:00",
+            "decision_utc": "2027-01-02T12:00:54.328000+00:00",
+            "elapsed_ms": 4658,
+            "signal_age_ms": 54328,
+            "market_quote": 57.6,
+            "quote_utc": "2027-01-02T12:00:53.535000+00:00",
+            "quote_age_ms": 793,
+            "at_signal": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "at_decision": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "native_consistency": {
+              "OKX_5M_15M": 33,
+              "OKX_15M_1H": 24,
+              "OKX_15M_4H": 6,
+              "BINANCE_15M_1H": 24,
+              "BINANCE_15M_4H": 6
+            },
+            "models": {
+              "OKX_CORE": {
+                "status": "NO_SETUP"
+              },
+              "OKX_STRUCTURE": {
+                "status": "NO_SETUP"
+              }
+            },
+            "partial_path_available": true
+          },
+          {
+            "asset": "XRP",
+            "status": "OBSERVED",
+            "signal_close_utc": "2027-01-02T12:00:00+00:00",
+            "started_utc": "2027-01-02T12:00:49.680000+00:00",
+            "decision_utc": "2027-01-02T12:00:54.520000+00:00",
+            "elapsed_ms": 4840,
+            "signal_age_ms": 54520,
+            "market_quote": 0.7208,
+            "quote_utc": "2027-01-02T12:00:53.566000+00:00",
+            "quote_age_ms": 954,
+            "at_signal": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "at_decision": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "native_consistency": {
+              "OKX_5M_15M": 33,
+              "OKX_15M_1H": 24,
+              "OKX_15M_4H": 6,
+              "BINANCE_15M_1H": 24,
+              "BINANCE_15M_4H": 6
+            },
+            "models": {
+              "OKX_CORE": {
+                "status": "NO_SETUP"
+              },
+              "OKX_STRUCTURE": {
+                "status": "NO_SETUP"
+              }
+            },
+            "partial_path_available": true
+          }
+        ],
+        "limitations": [
+          "One observation, not a track record. No live system changed.",
+          "Last-trade quote is not a guaranteed executable bid/ask; the current candle is an observed API snapshot, not complete tick-level execution proof.",
+          "If any required closed candle or current path is missing, candidate approval must fail closed."
+        ]
+      },
+      "audit": {
+        "expected_slot_utc": "2027-01-02T12:00:00+00:00",
+        "covered": true,
+        "ready_assets": 4,
+        "expected_assets": 4,
+        "critical_guard_violations": [],
+        "research_candidates": {},
+        "research_gate_admissions": {},
+        "assets": [
+          {
+            "asset": "BTC",
+            "ready": true,
+            "reasons": [],
+            "signal_age_ms": 49677,
+            "quote_age_ms": 1407,
+            "scan_runtime_ms": 4677
+          },
+          {
+            "asset": "ETH",
+            "ready": true,
+            "reasons": [],
+            "signal_age_ms": 49668,
+            "quote_age_ms": 1141,
+            "scan_runtime_ms": 4668
+          },
+          {
+            "asset": "SOL",
+            "ready": true,
+            "reasons": [],
+            "signal_age_ms": 54328,
+            "quote_age_ms": 793,
+            "scan_runtime_ms": 4658
+          },
+          {
+            "asset": "XRP",
+            "ready": true,
+            "reasons": [],
+            "signal_age_ms": 54520,
+            "quote_age_ms": 954,
+            "scan_runtime_ms": 4840
+          }
+        ]
+      }
+    },
+    {
+      "expected_slot_utc": "2027-01-02T12:15:00+00:00",
+      "planned_start_utc": "2027-01-02T12:15:45+00:00",
+      "actual_start_utc": "2027-01-02T12:15:45+00:00",
+      "start_lag_ms": 0,
+      "status": "OBSERVED",
+      "observation": {
+        "research_only": true,
+        "deployment_authorized": false,
+        "notifications_sent": 0,
+        "orders_placed": 0,
+        "started_utc": "2027-01-02T12:15:45+00:00",
+        "finished_utc": "2027-01-02T12:15:54.616000+00:00",
+        "observed_assets": 4,
+        "total_assets": 4,
+        "assets": [
+          {
+            "asset": "BTC",
+            "status": "OBSERVED",
+            "signal_close_utc": "2027-01-02T12:15:00+00:00",
+            "started_utc": "2027-01-02T12:15:45+00:00",
+            "decision_utc": "2027-01-02T12:15:49.646000+00:00",
+            "elapsed_ms": 4646,
+            "signal_age_ms": 49646,
+            "market_quote": 47183.3,
+            "quote_utc": "2027-01-02T12:15:48.275000+00:00",
+            "quote_age_ms": 1371,
+            "at_signal": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "at_decision": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "native_consistency": {
+              "OKX_5M_15M": 33,
+              "OKX_15M_1H": 24,
+              "OKX_15M_4H": 6,
+              "BINANCE_15M_1H": 24,
+              "BINANCE_15M_4H": 6
+            },
+            "models": {
+              "OKX_CORE": {
+                "status": "NO_SETUP"
+              },
+              "OKX_STRUCTURE": {
+                "status": "NO_SETUP"
+              }
+            },
+            "partial_path_available": true
+          },
+          {
+            "asset": "ETH",
+            "status": "OBSERVED",
+            "signal_close_utc": "2027-01-02T12:15:00+00:00",
+            "started_utc": "2027-01-02T12:15:45.001000+00:00",
+            "decision_utc": "2027-01-02T12:15:49.742000+00:00",
+            "elapsed_ms": 4741,
+            "signal_age_ms": 49742,
+            "market_quote": 1533.91,
+            "quote_utc": "2027-01-02T12:15:48.068000+00:00",
+            "quote_age_ms": 1674,
+            "at_signal": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "NEUTRAL",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "NEUTRAL"
+            },
+            "at_decision": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "NEUTRAL",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "NEUTRAL"
+            },
+            "native_consistency": {
+              "OKX_5M_15M": 33,
+              "OKX_15M_1H": 24,
+              "OKX_15M_4H": 6,
+              "BINANCE_15M_1H": 24,
+              "BINANCE_15M_4H": 6
+            },
+            "models": {
+              "OKX_CORE": {
+                "status": "NO_SETUP"
+              },
+              "OKX_STRUCTURE": {
+                "status": "NO_SETUP"
+              }
+            },
+            "partial_path_available": true
+          },
+          {
+            "asset": "SOL",
+            "status": "OBSERVED",
+            "signal_close_utc": "2027-01-02T12:15:00+00:00",
+            "started_utc": "2027-01-02T12:15:49.648000+00:00",
+            "decision_utc": "2027-01-02T12:15:54.200000+00:00",
+            "elapsed_ms": 4552,
+            "signal_age_ms": 54200,
+            "market_quote": 57.71,
+            "quote_utc": "2027-01-02T12:15:53.270000+00:00",
+            "quote_age_ms": 930,
+            "at_signal": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "at_decision": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "native_consistency": {
+              "OKX_5M_15M": 33,
+              "OKX_15M_1H": 24,
+              "OKX_15M_4H": 6,
+              "BINANCE_15M_1H": 24,
+              "BINANCE_15M_4H": 6
+            },
+            "models": {
+              "OKX_CORE": {
+                "status": "NO_SETUP"
+              },
+              "OKX_STRUCTURE": {
+                "status": "NO_SETUP"
+              }
+            },
+            "partial_path_available": true
+          },
+          {
+            "asset": "XRP",
+            "status": "OBSERVED",
+            "signal_close_utc": "2027-01-02T12:15:00+00:00",
+            "started_utc": "2027-01-02T12:15:49.744000+00:00",
+            "decision_utc": "2027-01-02T12:15:54.613000+00:00",
+            "elapsed_ms": 4869,
+            "signal_age_ms": 54613,
+            "market_quote": 0.7219,
+            "quote_utc": "2027-01-02T12:15:52.868000+00:00",
+            "quote_age_ms": 1745,
+            "at_signal": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "at_decision": {
+              "OKX_5M": "LONG",
+              "OKX_15M": "NEUTRAL",
+              "OKX_1H": "SHORT",
+              "OKX_4H": "SHORT",
+              "BINANCE_15M": "NEUTRAL",
+              "BINANCE_1H": "SHORT",
+              "BINANCE_4H": "SHORT"
+            },
+            "native_consistency": {
+              "OKX_5M_15M": 33,
+              "OKX_15M_1H": 24,
+              "OKX_15M_4H": 6,
+              "BINANCE_15M_1H": 24,
+              "BINANCE_15M_4H": 6
+            },
+            "models": {
+              "OKX_CORE": {
+                "status": "NO_SETUP"
+              },
+              "OKX_STRUCTURE": {
+                "status": "NO_SETUP"
+              }
+            },
+            "partial_path_available": true
+          }
+        ],
+        "limitations": [
+          "One observation, not a track record. No live system changed.",
+          "Last-trade quote is not a guaranteed executable bid/ask; the current candle is an observed API snapshot, not complete tick-level execution proof.",
+          "If any required closed candle or current path is missing, candidate approval must fail closed."
+        ]
+      },
+      "audit": {
+        "expected_slot_utc": "2027-01-02T12:15:00+00:00",
+        "covered": true,
+        "ready_assets": 4,
+        "expected_assets": 4,
+        "critical_guard_violations": [],
+        "research_candidates": {},
+        "research_gate_admissions": {},
+        "assets": [
+          {
+            "asset": "BTC",
+            "ready": true,
+            "reasons": [],
+            "signal_age_ms": 49646,
+            "quote_age_ms": 1371,
+            "scan_runtime_ms": 4646
+          },
+          {
+            "asset": "ETH",
+            "ready": true,
+            "reasons": [],
+            "signal_age_ms": 49742,
+            "quote_age_ms": 1674,
+            "scan_runtime_ms": 4741
+          },
+          {
+            "asset": "SOL",
+            "ready": true,
+            "reasons": [],
+            "signal_age_ms": 54200,
+            "quote_age_ms": 930,
+            "scan_runtime_ms": 4552
+          },
+          {
+            "asset": "XRP",
+            "ready": true,
+            "reasons": [],
+            "signal_age_ms": 54613,
+            "quote_age_ms": 1745,
+            "scan_runtime_ms": 4869
+          }
+        ]
+      }
+    }
+  ],
+  "limitations": [
+    "Bounded engineering experiment; does not prove long-term uptime or strategy profitability.",
+    "Only four fixed public market assets; no real alerts, positions, or credentials.",
+    "Windows not fully observed within 10 minutes are counted as missed, not backfilled.",
+    "Single-run alignment bypasses inter-run queue variation only for the duration of this probe."
+  ],
+  "summary": {
+    "planned_windows": 3,
+    "recorded_windows": 3,
+    "fully_timely_windows": 3,
+    "timely_coverage_pct": 100.0,
+    "timely_asset_windows": 12,
+    "expected_asset_windows": 12,
+    "critical_guard_violations": [],
+    "research_candidates": {},
+    "research_gate_admissions": {},
+    "signal_age": {
+      "min_ms": 49646,
+      "median_ms": 52133.0,
+      "max_ms": 54681
+    },
+    "quote_age": {
+      "min_ms": 793,
+      "median_ms": 1168.0,
+      "max_ms": 1745
+    },
+    "scan_runtime": {
+      "min_ms": 4552,
+      "median_ms": 4672.5,
+      "max_ms": 5066
+    }
+  },
+  "finished_utc": "2027-01-02T12:15:54.617000+00:00"
+}
