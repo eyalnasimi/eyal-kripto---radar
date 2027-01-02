@@ -1,0 +1,61 @@
+name: NASIMI APEX VCP-RS Research
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: History window in days
+        required: true
+        default: "90"
+        type: string
+      symbols:
+        description: Comma-separated Binance Spot symbols (BTC is benchmark)
+        required: true
+        default: ETHUSDT,SOLUSDT,BNBUSDT,XRPUSDT,DOGEUSDT,LINKUSDT,AVAXUSDT,ADAUSDT,LTCUSDT,BCHUSDT
+        type: string
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: nasimi-apex-development
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download benchmark and test universe
+        env:
+          DAYS: ${{ inputs.days }}
+          SYMBOLS: ${{ inputs.symbols }}
+        run: |
+          set -euo pipefail
+          mkdir -p vcp-rs-research/BTCUSDT
+          python apex_data_downloader.py --exchange binance --symbol BTCUSDT --timeframe 15m --days "$DAYS" --output vcp-rs-research/BTCUSDT/15m.csv
+          IFS=',' read -ra ITEMS <<< "$SYMBOLS"
+          for RAW in "${ITEMS[@]}"; do
+            SYMBOL="$(printf '%s' "$RAW" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
+            [ -z "$SYMBOL" ] && continue
+            [ "$SYMBOL" = "BTCUSDT" ] && continue
+            DIR="vcp-rs-research/$SYMBOL"
+            mkdir -p "$DIR"
+            python apex_data_downloader.py --exchange binance --symbol "$SYMBOL" --timeframe 15m --days "$DAYS" --output "$DIR/15m.csv"
+            python apex_vcp_rs.py --asset-15m "$DIR/15m.csv" --btc-15m vcp-rs-research/BTCUSDT/15m.csv --fee-bps 5 --slippage-bps 5 --target target2 --target-anchor signal --output "$DIR/vcp_rs.json"
+          done
+          python - <<'PY'
+          import csv, glob, json, os
+          files=sorted(glob.glob('vcp-rs-research/*/vcp_rs.json'))
+          with open('vcp-rs-research/summary.csv','w',newline='',encoding='utf-8') as f:
+            w=csv.writer(f); w.writerow(['symbol','watch_setups','signals','trades','win_rate_pct','net_return_pct','expectancy_r','profit_factor','max_drawdown_pct'])
+            for p in files:
+              r=json.load(open(p,encoding='utf-8')); s=r['summary']
+              w.writerow([os.path.basename(os.path.dirname(p)),r['watch_setups'],r['signals_generated'],s['trade_count'],s['win_rate_pct'],s['net_return_pct'],s['expectancy_r'],s['profit_factor'],s['max_drawdown_pct']])
+          print('VCP-RS assets:',len(files))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nasimi-apex-vcp-rs-${{ inputs.days }}d
+          path: vcp-rs-research/
+          if-no-files-found: error
+          retention-days: 14
